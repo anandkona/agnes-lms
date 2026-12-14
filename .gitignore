@@ -1,0 +1,24 @@
+# secrets and machine-specific settings (copy .env.example to .env and fill it in)
+.env
+.env.local
+lms-frontend/.env.local
+
+# dependencies and build output (npm install / npm run build recreate them)
+node_modules/
+lms-frontend/dist/
+
+# runtime data
+storage/cache/
+storage/sessions/
+storage/logs/
+*.log
+
+# local design backups
+backups/
+
+# editor and OS files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+storage/backups/
