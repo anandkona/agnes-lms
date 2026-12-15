@@ -128,7 +128,7 @@ export default function StudentProfile({ initialTab = 'personal' }) {
         </Box>
         <Box flexGrow={1} minWidth={220}>
           <Typography variant="h5" lineHeight={1.2}>{u.full_name}</Typography>
-          <Box display="flex" alignItems="center" gap={0.75} mt={0.5} color="text.secondary"><BadgeOutlinedIcon sx={{ fontSize: 18 }} /><Typography variant="body2">Student ID <b style={{ fontWeight: 600, color: '#1F2337' }}>{u.roll_number}</b>{u.admission_number ? ` · Adm. ${u.admission_number}` : ''}</Typography></Box>
+          <Box display="flex" alignItems="center" gap={0.75} mt={0.5} color="text.secondary"><BadgeOutlinedIcon sx={{ fontSize: 18 }} /><Typography variant="body2">Student ID <b style={{ fontWeight: 600, color: 'text.primary' }}>{u.roll_number}</b>{u.admission_number ? ` · Adm. ${u.admission_number}` : ''}</Typography></Box>
           <Typography variant="body2" color="text.secondary" mt={0.25}>{[u.programme, u.department, batch, u.section && `Section ${u.section}`, u.semester && `Sem ${u.semester}`].filter(Boolean).join(' · ')}</Typography>
           <Box display="flex" gap={0.75} mt={1} flexWrap="wrap">
             {u.cgpa != null && <Chip size="small" label={`CGPA ${u.cgpa}`} color="primary" variant="outlined" />}

@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
-import { Alert, Box, Button, Checkbox, Chip, FormControlLabel, Grid2 as Grid, MenuItem, Paper, Step, StepLabel, Stepper, Switch, TextField, Typography } from '@mui/material';
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { Alert, Box, Button, Checkbox, Chip, FormControlLabel, Grid2 as Grid, MenuItem, Paper, Step, StepLabel, Stepper, Switch, TextField, Tooltip, Typography } from '@mui/material';
 import QuizIcon from '@mui/icons-material/Quiz';
 import AddIcon from '@mui/icons-material/Add';
 import EditIcon from '@mui/icons-material/Edit';
@@ -17,12 +17,17 @@ import { find, rows, today } from '../../demo/db';
 import { LIFECYCLE, advanceAssessment, grantReattempt, saveAssessment, userName } from '../../demo/lms';
 import FormDialog from '../../ui/FormDialog';
 import { notify } from '../../ui/feedback';
+import { useConflicts } from '../../ui/conflictFlow';
 import { QTYPES } from './QuestionBank';
 import { useAuth } from '../../auth/AuthContext';
 import { can } from '../../demo/rbac';
 import { dateTime12 } from '../../ui/time';
 
 const TYPE = { quiz: 'Quiz', mock: 'Mock test', exam: 'Exam' };
+
+/* "13 Dec, 9:00 AM": the year is in the tooltip */
+const shortDate = (v) => dateTime12(v).replace(/\s\d{4},/, ',');
+const STAGE_LABEL = { draft: 'Draft', scheduled: 'Scheduled', published: 'Published', in_progress: 'In progress', completed: 'Completed', closed: 'Closed' };
 
 export default function Assessments() {
   useStore();
@@ -32,14 +37,18 @@ export default function Assessments() {
   const write = can(role, 'assessments.manage', 'write');
   let list = rows('assessments');
   if (role === 'faculty') list = list.filter((a) => a.created_by === user.id || rows('courses').find((c) => c.id === a.course_id)?.faculty_id === user.id);
+  const [qs] = useSearchParams();
+  const typeQ = qs.get('type');
+  if (typeQ && typeQ !== 'all') list = list.filter((a) => a.type === typeQ);
   const attempts = rows('attempts');
   const batches = rows('batches');
   const [re, setRe] = React.useState(null);
+  const conflicts = useConflicts();
 
   const advance = async (a) => {
     const next = LIFECYCLE[LIFECYCLE.indexOf(a.status) + 1];
-    const text = { scheduled: 'It appears in the timetable; students cannot start it yet.', published: 'Students in the assigned batches can start it inside its window.', in_progress: 'Marks the exam as running.', completed: 'No new attempts start. Grade answers, then release results.', closed: 'The assessment is archived. Released results stay visible.' }[next];
-    if (await confirm({ title: `Move "${a.title}" to ${next.replace('_', ' ')}?`, text: `${text} Stages cannot be undone.`, ok: `Move to ${next.replace('_', ' ')}` })) await run(() => advanceAssessment(a.id), `Now ${next.replace('_', ' ')}`);
+    const text = { scheduled: 'Students in the assigned batches see it as upcoming, and it opens by itself at its start time.', published: 'Students in the assigned batches can start it inside its window.', in_progress: 'Marks the exam as running.', completed: 'No new attempts start. Grade answers, then release results.', closed: 'The assessment is archived. Released results stay visible.' }[next];
+    if (await confirm({ title: `Move "${a.title}" to ${next.replace('_', ' ')}?`, text: `${text} Stages cannot be undone.`, ok: `Move to ${next.replace('_', ' ')}` })) await run(() => conflicts.handle(async ({ override }) => { await advanceAssessment(a.id, override || null); notify(`Now ${next.replace('_', ' ')}`); }));
   };
 
   return (
@@ -55,22 +64,24 @@ export default function Assessments() {
       <DataTable exportName="assessments" rows={list}
         filters={[{ key: 'status', label: 'Status', options: LIFECYCLE }, { key: 'type', label: 'Type', options: Object.entries(TYPE).map(([v, l]) => ({ value: v, label: l })) }]}
         columns={[
-          { key: 'title', label: 'Assessment', render: (a) => <Box><Typography variant="body2" fontWeight={600}>{a.title}</Typography><Typography variant="caption" color="text.secondary">{find('courses', a.course_id)?.title}</Typography></Box> },
-          { key: 'type', label: 'Type', value: (a) => TYPE[a.type], render: (a) => <Chip size="small" label={TYPE[a.type]} variant="outlined" color="primary" /> },
-          { key: 'window', label: 'Window', value: (a) => a.start_at, render: (a) => <Typography variant="body2">{dateTime12(a.start_at)}<br /><Typography component="span" variant="caption" color="text.secondary">to {dateTime12(a.end_at)}</Typography></Typography> },
-          { key: 'duration', label: 'Duration', value: (a) => `${a.duration} min` }, { key: 'q', label: 'Questions', value: (a) => a.question_ids.length },
-          { key: 'batches', label: 'Batches', value: (a) => a.batch_ids.map((b) => batches.find((x) => x.id === b)?.name).join(', ') },
+          { key: 'title', label: 'Assessment', value: (a) => a.title, render: (a) => <Box sx={{ minWidth: 170 }}><Typography variant="body2" fontWeight={600}>{a.title}</Typography><Box display="flex" alignItems="center" gap={0.75} mt={0.25} flexWrap="wrap"><Chip size="small" label={TYPE[a.type]} variant="outlined" color="primary" sx={{ height: 20, fontSize: 11.5 }} /><Typography variant="caption" color="text.secondary">{find('courses', a.course_id)?.title}</Typography></Box></Box> },
+          { key: 'window', label: 'Window', value: (a) => a.start_at, render: (a) => <Tooltip title={`${dateTime12(a.start_at)} to ${dateTime12(a.end_at)}`}><Box sx={{ whiteSpace: 'nowrap' }}><Typography variant="body2">{shortDate(a.start_at)}</Typography><Typography variant="caption" color="text.secondary">to {shortDate(a.end_at)}</Typography></Box></Tooltip> },
+          { key: 'format', label: 'Duration', value: (a) => `${a.duration} min · ${a.question_ids.length} Qs`, render: (a) => <Box sx={{ whiteSpace: 'nowrap' }}><Typography variant="body2">{a.duration} min</Typography><Typography variant="caption" color="text.secondary">{a.question_ids.length} questions</Typography></Box> },
+          { key: 'batches', label: 'Batches', value: (a) => a.batch_ids.map((b) => batches.find((x) => x.id === b)?.name).join(', '), render: (a) => <Box display="flex" flexWrap="wrap" gap={0.5} sx={{ minWidth: 140, maxWidth: 200 }}>{a.batch_ids.map((b) => <Chip key={b} size="small" variant="outlined" label={batches.find((x) => x.id === b)?.name || '—'} sx={{ fontSize: 11.5, height: 22 }} />)}</Box> },
           { key: 'attempts', label: 'Attempts', value: (a) => attempts.filter((t) => t.assessment_id === a.id && t.status !== 'in_progress').length },
-          { key: 'status', label: 'Stage', render: (a) => <StatusChip status={a.status} /> },
-          { key: 'results', label: 'Results', value: (a) => (a.results_released ? 'released' : 'not released'), render: (a) => <StatusChip status={a.results_released ? 'released' : 'draft'} label={a.results_released ? 'Released' : 'Not released'} /> },
+          { key: 'status', label: 'Stage', value: (a) => `${a.status}${a.results_released ? ' · results released' : ''}`, render: (a) => <Box sx={{ whiteSpace: 'nowrap' }}><StatusChip status={a.status} /><Typography variant="caption" display="block" mt={0.5} color={a.results_released ? 'success.main' : 'text.secondary'}>{a.results_released ? 'Results released' : 'Results not released'}</Typography></Box> },
         ]}
         actions={write ? (a) => (
-          <Box display="flex" gap={1} justifyContent="flex-end">
-            {['draft', 'scheduled'].includes(a.status) && <Button size="small" startIcon={<EditIcon />} onClick={() => navigate(`${base}/assessments/${a.id}/edit`)}>Edit</Button>}
-            {a.status !== 'closed' && <Button size="small" variant="outlined" endIcon={<ArrowForwardIcon />} onClick={() => advance(a)}>{LIFECYCLE[LIFECYCLE.indexOf(a.status) + 1].replace('_', ' ')}</Button>}
-            {['completed', 'closed'].includes(a.status) && !a.results_released && <Button size="small" variant="contained" onClick={() => navigate(`${base}/evaluation`)}>Evaluate</Button>}
-            {['published', 'in_progress'].includes(a.status) && <Button size="small" onClick={() => setRe(a)}>Re-attempt</Button>}
+          /* one fixed-width column on every row: the next stage on top, the other action under it */
+          <Box sx={{ width: 150, ml: 'auto', display: 'flex', flexDirection: 'column', gap: 0.5 }}>
+            {a.status !== 'closed'
+              ? <Button size="small" variant="outlined" fullWidth endIcon={<ArrowForwardIcon />} onClick={() => advance(a)} sx={{ whiteSpace: 'nowrap', justifyContent: 'space-between' }}>{STAGE_LABEL[LIFECYCLE[LIFECYCLE.indexOf(a.status) + 1]]}</Button>
+              : <Typography variant="caption" color="text.secondary" textAlign="center" py={0.75}>Final stage</Typography>}
+            {['draft', 'scheduled'].includes(a.status) ? <Button size="small" fullWidth startIcon={<EditIcon />} onClick={() => navigate(`${base}/assessments/${a.id}/edit`)}>Edit</Button>
+              : ['completed', 'closed'].includes(a.status) && !a.results_released ? <Button size="small" fullWidth variant="contained" onClick={() => navigate(`${base}/evaluation`)}>Evaluate</Button>
+                : ['published', 'in_progress'].includes(a.status) ? <Button size="small" fullWidth onClick={() => setRe(a)}>Re-attempt</Button> : null}
           </Box>) : undefined} />
+      {conflicts.dialog}
       <FormDialog open={Boolean(re)} title={`Grant a re-attempt · ${re?.title}`} initial={{}} onClose={() => setRe(null)} submitLabel="Grant"
         fields={[{ name: 'student_id', label: 'Student', type: 'select', options: rows('users').filter((u) => u.user_type === 'student' && u.status === 'active' && (re?.batch_ids.includes(u.batch_id) || (re?.student_ids || []).includes(u.id))).map((u) => ({ value: u.id, label: `${u.full_name} · ${u.roll_number}` })), required: true },
           { name: 'reason', label: 'Reason (kept in the attempt history)', type: 'textarea', required: true }]}
@@ -104,14 +115,17 @@ export function AssessmentBuilder() {
     if (step === 2 && (a.duration < 1 || a.attempts_allowed < 1 || a.end_at <= a.start_at)) return setError('Check duration, attempts and the time window');
     setStep(step + 1);
   };
+  const conflictsB = useConflicts();
   const finish = async () => {
     if (!await confirm({ title: existing ? 'Save changes?' : 'Create this assessment?', text: 'It is saved as a draft. Move it to scheduled and then published when it is ready.', ok: existing ? 'Save' : 'Create' })) return;
     const { id: _ignore, ...data } = a;
-    if (await run(() => saveAssessment({ ...data, course_id: Number(a.course_id) }, existing?.id), 'Assessment saved')) navigate(`${base}/assessments`);
+    const saved = await run(() => conflictsB.handle(async ({ patch, override }) => { await saveAssessment({ ...data, course_id: Number(a.course_id), ...patch, ...(override ? { conflict_override: override } : {}) }, existing?.id); notify('Assessment saved'); navigate(`${base}/assessments`); return true; }));
+    return saved;
   };
 
   return (
     <Box>
+      {conflictsB.dialog}
       <PageHeader icon={<QuizIcon />} title={existing ? 'Edit Assessment' : 'Create Assessment'} subtitle="Configure your exam" quote="Give your best, achieve more." art="laptop" />
       <Paper sx={{ p: { xs: 2, md: 4 } }}>
         <Stepper activeStep={step} alternativeLabel sx={{ mb: 4 }}>{STEPS.map((s) => <Step key={s}><StepLabel>{s}</StepLabel></Step>)}</Stepper>

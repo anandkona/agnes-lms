@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useTabParam } from '../../ui/useTabParam';
 import { Box, Button, Checkbox, Chip, FormControlLabel, Grid2 as Grid, MenuItem, Paper, Tab, Tabs, TextField, Typography } from '@mui/material';
 import CampaignIcon from '@mui/icons-material/Campaign';
 import NotificationsIcon from '@mui/icons-material/Notifications';
@@ -20,7 +21,7 @@ const AUDIENCE = [['all', 'Everyone'], ['student', 'Students'], ['faculty', 'Fac
 export function Announcements({ batchOnly }) {
   useStore();
   const { user } = useAuth();
-  const [tab, setTab] = useState('compose');
+  const [tab, setTab] = useTabParam('compose');
   const [f, setF] = useState({ title: '', body: '', audience: 'student', channels: ['in_app'], batch_id: '' });
   const [tpl, setTpl] = useState(null);
   const [rep, setRep] = useState(null);
@@ -55,7 +56,7 @@ export function Announcements({ batchOnly }) {
           </Grid>
           <Grid size={{ xs: 12, md: 4 }}>
             <Section title="Preview">
-              <Paper variant="outlined" sx={{ p: 2, bgcolor: '#F8FAFC' }}>
+              <Paper variant="outlined" sx={{ p: 2, bgcolor: (t) => (t.palette.mode === 'dark' ? 'rgba(255,255,255,.05)' : '#F8FAFF') }}>
                 <Typography fontWeight={600}>{f.title || 'Announcement title'}</Typography>
                 <Typography variant="body2" color="text.secondary" whiteSpace="pre-wrap" mt={1}>{f.body || 'Your message appears here.'}</Typography>
                 <Box mt={1.5} display="flex" gap={0.5} flexWrap="wrap">{f.channels.map((c) => <Chip key={c} size="small" label={CHANNELS.find((x) => x[0] === c)[1]} color="primary" variant="outlined" />)}</Box>

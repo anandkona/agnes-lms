@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
+import { useTabParam } from '../../ui/useTabParam';
 import { Alert, Box, Button, Chip, Dialog, DialogActions, DialogContent, DialogTitle, Grid2 as Grid, Paper, Tab, Tabs, TextField, Typography } from '@mui/material';
 import FactCheckIcon from '@mui/icons-material/FactCheck';
 import EmojiEventsIcon from '@mui/icons-material/EmojiEvents';
@@ -23,7 +24,7 @@ export function Evaluation() {
   useStore();
   const { role, user } = useAuth();
   const write = can(role, 'results.manage', 'write');
-  const [tab, setTab] = useState('manual');
+  const [tab, setTab] = useTabParam('manual');
   const [grade, setGrade] = useState(null);
   const [marks, setMarks] = useState({});
   const [fb, setFb] = useState('');
@@ -74,7 +75,7 @@ export function Evaluation() {
           </Grid>
           <Grid size={{ xs: 12, lg: 4 }}>
             <Section title="Average by assessment">
-              <Box height={260}><ResponsiveContainer><BarChart data={summary.filter((a) => a.avg != null)}><CartesianGrid strokeDasharray="3 3" stroke="#E5EAF2" /><XAxis dataKey="id" tick={{ fontSize: 11 }} /><YAxis domain={[0, 100]} tick={{ fontSize: 11 }} /><Tooltip labelFormatter={(id) => summary.find((a) => a.id === id)?.title} /><Bar dataKey="avg" name="Average %" fill="#6C47FF" radius={[6, 6, 0, 0]} /></BarChart></ResponsiveContainer></Box>
+              <Box height={260}><ResponsiveContainer><BarChart data={summary.filter((a) => a.avg != null)}><CartesianGrid strokeDasharray="3 3" stroke="#E5EAF2" /><XAxis dataKey="id" tick={{ fontSize: 11 }} /><YAxis domain={[0, 100]} tick={{ fontSize: 11 }} /><Tooltip labelFormatter={(id) => summary.find((a) => a.id === id)?.title} /><Bar dataKey="avg" name="Average %" fill="#4F46E5" radius={[6, 6, 0, 0]} /></BarChart></ResponsiveContainer></Box>
             </Section>
           </Grid>
         </Grid>
@@ -147,8 +148,8 @@ export function StudentResults() {
         <Grid size={{ xs: 12, md: 8, lg: 6 }}>
           <Section title="Performance summary"><Ring value={avg} label="Overall score" />
             <Typography variant="subtitle2" mt={2}>Strengths & weak topics</Typography>
-            {topics.length ? topics.slice(0, 6).map((x) => <Box key={x.topic} mt={1}><Typography variant="caption">{x.topic} · {x.right}/{x.total}</Typography><Meter value={x.pct} color={x.pct >= 70 ? '#22B573' : x.pct >= 40 ? '#F5A623' : '#EF4444'} /></Box>) : <Typography variant="body2" color="text.secondary">Appears after results with answers are released.</Typography>}
-            <Box height={180} mt={2}><ResponsiveContainer><BarChart data={dist}><XAxis dataKey="g" /><YAxis allowDecimals={false} /><Tooltip /><Bar dataKey="n" name="Exams" fill="#7357E8" radius={[6, 6, 0, 0]} /></BarChart></ResponsiveContainer></Box>
+            {topics.length ? topics.slice(0, 6).map((x) => <Box key={x.topic} mt={1}><Typography variant="caption">{x.topic} · {x.right}/{x.total}</Typography><Meter value={x.pct} color={x.pct >= 70 ? '#22B573' : x.pct >= 40 ? '#F43F5E' : '#EF4444'} /></Box>) : <Typography variant="body2" color="text.secondary">Appears after results with answers are released.</Typography>}
+            <Box height={180} mt={2}><ResponsiveContainer><BarChart data={dist}><XAxis dataKey="g" /><YAxis allowDecimals={false} /><Tooltip /><Bar dataKey="n" name="Exams" fill="#818CF8" radius={[6, 6, 0, 0]} /></BarChart></ResponsiveContainer></Box>
           </Section>
         </Grid>
       </Grid>

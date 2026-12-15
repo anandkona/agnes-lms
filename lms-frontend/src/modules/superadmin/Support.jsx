@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useTabParam } from '../../ui/useTabParam';
 import { Box, Button, Chip, Grid2 as Grid, Paper, Tab, Tabs, TextField, Typography } from '@mui/material';
 import SupportAgentIcon from '@mui/icons-material/SupportAgent';
 import AddIcon from '@mui/icons-material/Add';
@@ -17,7 +18,7 @@ export default function Support() {
   useStore();
   const { role } = useAuth();
   const isSuper = role === 'super_admin';
-  const [tab, setTab] = useState('open');
+  const [tab, setTab] = useTabParam('open');
   const [sel, setSel] = useState(null);
   const [reply, setReply] = useState('');
   const [raise, setRaise] = useState(false);
@@ -48,7 +49,7 @@ export default function Support() {
           <Grid size={{ xs: 12, md: 5 }}>
             <Paper sx={{ p: 1 }}>
               {list.length ? list.map((t) => (
-                <Box key={t.id} onClick={() => setSel(t.id)} sx={{ p: 1.5, borderRadius: 2, cursor: 'pointer', bgcolor: t.id === sel ? '#F3F0FF' : 'transparent', '&:hover': { bgcolor: 'action.hover' } }}>
+                <Box key={t.id} onClick={() => setSel(t.id)} sx={{ p: 1.5, borderRadius: 2, cursor: 'pointer', bgcolor: t.id === sel ? '#EEF2FF' : 'transparent', '&:hover': { bgcolor: 'action.hover' } }}>
                   <Box display="flex" justifyContent="space-between" gap={1}><Typography fontWeight={600}>{t.subject}</Typography><Chip size="small" label={t.priority} color={{ high: 'error', medium: 'warning', low: 'default' }[t.priority]} /></Box>
                   <Typography variant="caption" color="text.secondary">#{t.id} · {isSuper ? `${cname(t.college_id)} · ` : ''}{t.category} · {t.created_at}</Typography>
                 </Box>)) : <Empty text="No tickets here." art="chat" />}
@@ -58,7 +59,7 @@ export default function Support() {
             {cur ? (
               <Section title={cur.subject} action={<StatusChip status={cur.status} />}>
                 {cur.messages.map((m, i) => (
-                  <Box key={i} sx={{ mb: 1.5, p: 1.5, borderRadius: 2, bgcolor: m.by === 'Agnes Support' ? '#F3F0FF' : 'action.hover', ml: m.by === 'Agnes Support' ? 4 : 0, mr: m.by === 'Agnes Support' ? 0 : 4 }}>
+                  <Box key={i} sx={{ mb: 1.5, p: 1.5, borderRadius: 2, bgcolor: m.by === 'Agnes Support' ? '#EEF2FF' : 'action.hover', ml: m.by === 'Agnes Support' ? 4 : 0, mr: m.by === 'Agnes Support' ? 0 : 4 }}>
                     <Typography variant="caption" fontWeight={600}>{m.by} · {m.at}</Typography><Typography variant="body2" whiteSpace="pre-wrap">{m.text}</Typography>
                   </Box>))}
                 <TextField fullWidth multiline minRows={2} placeholder="Write a reply…" value={reply} onChange={(e) => setReply(e.target.value)} sx={{ mt: 1 }} />

@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useTabParam } from '../../ui/useTabParam';
 import { Box, Button, IconButton, Paper, Tab, Tabs, Tooltip, Typography } from '@mui/material';
 import AccountTreeIcon from '@mui/icons-material/AccountTree';
 import AddIcon from '@mui/icons-material/Add';
@@ -23,7 +24,7 @@ export default function Academics() {
   useStore();
   const { role } = useAuth();
   const write = can(role, 'academics.manage', 'write');
-  const [tab, setTab] = useState('batches');
+  const [tab, setTab] = useTabParam('batches');
   const [form, setForm] = useState(null);
   const years = rows('years'), progs = rows('programmes'), depts = rows('departments'), batches = rows('batches');
   const nm = (list, id) => list.find((x) => x.id === Number(id))?.name || '—';

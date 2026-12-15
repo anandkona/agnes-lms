@@ -39,7 +39,7 @@ export default function StudentDashboard() {
 
   return (
     <Box>
-      <PageHeader icon={<DashboardIcon />} title={`${hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening'}, ${user.full_name.split(' ').pop()} 👋`} subtitle="Keep learning, achieve more!" quote="Education is the key to unlock your potential." art="books" />
+      <PageHeader icon={<DashboardIcon />} greeting title={`${hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening'}, ${user.full_name.split(' ').pop()} 👋`} subtitle="Keep learning, achieve more!" quote="Education is the key to unlock your potential." art="books" />
       <StatGrid items={[
         { label: 'Enrolled courses', value: courses.length, sub: `${courses.filter((c) => c.p === 100).length} completed`, icon: <MenuBookIcon /> },
         { label: 'Upcoming exams', value: exams.length, sub: `${pending.length} assignment(s) pending`, icon: <EventIcon /> },
@@ -51,7 +51,7 @@ export default function StudentDashboard() {
           <Section title="Continue learning" action={<Button size="small" onClick={() => navigate('/courses')}>View all →</Button>}>
             {courses.length ? <Grid container spacing={2}>{courses.filter((c) => c.p < 100).slice(0, 3).map((c) => (
               <Grid key={c.id} size={{ xs: 12, sm: 4 }}>
-                <Paper variant="outlined" className="lift-card" sx={{ overflow: 'hidden', transition: 'transform .25s, box-shadow .25s', '&:hover': { transform: 'translateY(-4px)', boxShadow: '0 14px 30px rgba(31,35,55,.12)' } }}><CourseBanner course={c} height={84} />
+                <Paper variant="outlined" className="lift-card" sx={{ overflow: 'hidden', transition: 'transform .25s, box-shadow .25s', '&:hover': { transform: 'translateY(-4px)', boxShadow: '0 14px 30px rgba(30,27,75,.12)' } }}><CourseBanner course={c} height={84} />
                   <Box p={1.5}><Typography variant="body2" fontWeight={600} noWrap>{c.title}</Typography><Typography variant="caption" color="text.secondary">Progress: {c.p}%</Typography>
                     <LinearProgress variant="determinate" value={c.p} sx={{ my: 1, height: 6, borderRadius: 3, bgcolor: `${courseColor(c)}26`, '& .MuiLinearProgress-bar': { bgcolor: courseColor(c) } }} />
                     <Button fullWidth size="small" variant="contained" startIcon={<PlayArrowIcon />} onClick={() => navigate(`/courses/${c.id}`)} sx={{ bgcolor: courseColor(c), '&:hover': { bgcolor: courseColor(c), filter: 'brightness(.92)', boxShadow: `0 8px 18px ${courseColor(c)}55` } }}>Continue</Button></Box></Paper>
@@ -71,7 +71,7 @@ export default function StudentDashboard() {
         <Grid size={{ xs: 12, lg: 5 }}>
           <Section title="Performance overview">
             {trend.length ? <Box height={230}><ResponsiveContainer><LineChart data={trend}><CartesianGrid strokeDasharray="3 3" stroke="#E5EAF2" /><XAxis dataKey="name" tick={{ fontSize: 11 }} /><YAxis domain={[0, 100]} tick={{ fontSize: 11 }} /><Tooltip /><Legend />
-              <Line type="monotone" dataKey="you" name="Your score" stroke="#6C47FF" strokeWidth={3} /><Line type="monotone" dataKey="cls" name="Class average" stroke="#94A3B8" strokeDasharray="5 5" /></LineChart></ResponsiveContainer></Box>
+              <Line type="monotone" dataKey="you" name="Your score" stroke="#4F46E5" strokeWidth={3} /><Line type="monotone" dataKey="cls" name="Class average" stroke="#94A3B8" strokeDasharray="5 5" /></LineChart></ResponsiveContainer></Box>
               : <Empty text="Scores appear after your results are released." art="chart" />}
           </Section>
         </Grid>

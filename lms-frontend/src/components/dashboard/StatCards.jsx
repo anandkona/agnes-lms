@@ -6,10 +6,10 @@ import EmojiEventsIcon from '@mui/icons-material/EmojiEvents';
 import PeopleIcon from '@mui/icons-material/People';
 
 const stats = [
-  { title: 'My Courses', value: '6', sub: '↑ 2 new', icon: <MenuBookIcon />, bg: '#F3F0FF', color: '#6C47FF' },
-  { title: 'Upcoming Exams', value: '2', sub: 'Next: Dec 15, 2026', icon: <CalendarTodayIcon />, bg: '#fef3c7', color: '#d97706' },
+  { title: 'My Courses', value: '6', sub: '↑ 2 new', icon: <MenuBookIcon />, bg: '#EEF2FF', color: '#4F46E5' },
+  { title: 'Upcoming Exams', value: '2', sub: 'Next: Dec 15, 2026', icon: <CalendarTodayIcon />, bg: '#FFE4E6', color: '#E11D48' },
   { title: 'Completed Exams', value: '8', sub: '↑ 100% Success', icon: <EmojiEventsIcon />, bg: '#ecfdf5', color: '#059669' },
-  { title: 'Attendance', value: '92%', sub: '↑ +2%', icon: <PeopleIcon />, bg: '#f3e8ff', color: '#7c3aed' },
+  { title: 'Attendance', value: '92%', sub: '↑ +2%', icon: <PeopleIcon />, bg: '#f3e8ff', color: '#4338CA' },
 ];
 
 export default function StatCards() {

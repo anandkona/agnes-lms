@@ -16,7 +16,7 @@ import useStore from '../../ui/useStore';
 import { db } from '../../demo/db';
 import { collegeUsage, subscriptionState } from '../../demo/lms';
 
-const SUB_COLORS = { active: '#22B573', expiring: '#F5A623', grace: '#F59E0B', expired: '#EF4444', suspended: '#94A3B8' };
+const SUB_COLORS = { active: '#22B573', expiring: '#F43F5E', grace: '#F43F5E', expired: '#EF4444', suspended: '#94A3B8' };
 
 export default function SuperDashboard() {
   useStore();
@@ -31,7 +31,7 @@ export default function SuperDashboard() {
 
   return (
     <Box>
-      <PageHeader icon={<DashboardIcon />} title="Welcome, Super Admin" subtitle="Manage colleges, monitor platform usage and keep operations smooth." quote="A brighter learning future, with Agnes." art="building" />
+      <PageHeader icon={<DashboardIcon />} greeting title="Welcome, Super Admin" subtitle="Manage colleges, monitor platform usage and keep operations smooth." quote="A brighter learning future, with Agnes." art="building" />
       <StatGrid items={[
         { label: 'Total colleges', value: colleges.length, trend: `${active} active`, icon: <ApartmentIcon /> },
         { label: 'Total students', value: students.toLocaleString('en-IN'), trend: '+8%', icon: <GroupsIcon /> },
@@ -39,7 +39,7 @@ export default function SuperDashboard() {
         { label: 'Active subscriptions', value: `${Math.round((active / Math.max(1, colleges.length)) * 100)}%`, trend: `${active}/${colleges.length}`, icon: <WorkspacePremiumIcon /> },
       ]} />
       {usage.filter((x) => ['expiring', 'grace', 'expired'].includes(x.st)).length > 0 && (
-        <Paper sx={{ p: 2, mb: 2.5, borderLeft: '4px solid #F5A623' }}>
+        <Paper sx={{ p: 2, mb: 2.5, borderLeft: '4px solid #F43F5E' }}>
           <Typography fontWeight={600} mb={1}>Alerts</Typography>
           {usage.filter((x) => ['expiring', 'grace', 'expired'].includes(x.st)).map(({ c, st }) => <Typography key={c.id} variant="body2">• {c.name}: subscription {st === 'expiring' ? `expires on ${c.ends_at}` : st === 'grace' ? `in grace until ${c.grace_until}` : 'expired, access locked'}</Typography>)}
           {db().tickets.filter((t) => t.status === 'open').length > 0 && <Typography variant="body2">• {db().tickets.filter((t) => t.status === 'open').length} open support ticket(s)</Typography>}
@@ -51,10 +51,10 @@ export default function SuperDashboard() {
             <Box height={260}>
               <ResponsiveContainer>
                 <AreaChart data={growth}>
-                  <defs><linearGradient id="gs" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#6C47FF" stopOpacity={0.25} /><stop offset="1" stopColor="#6C47FF" stopOpacity={0} /></linearGradient></defs>
+                  <defs><linearGradient id="gs" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#4F46E5" stopOpacity={0.25} /><stop offset="1" stopColor="#4F46E5" stopOpacity={0} /></linearGradient></defs>
                   <CartesianGrid strokeDasharray="3 3" stroke="#E5EAF2" /><XAxis dataKey="m" tick={{ fontSize: 12 }} /><YAxis tick={{ fontSize: 12 }} />
-                  <Tooltip /><Area type="monotone" dataKey="students" name="Students" stroke="#6C47FF" strokeWidth={3} fill="url(#gs)" />
-                  <Area type="monotone" dataKey="faculty" name="Faculty" stroke="#7357E8" strokeWidth={2} fillOpacity={0} />
+                  <Tooltip /><Area type="monotone" dataKey="students" name="Students" stroke="#4F46E5" strokeWidth={3} fill="url(#gs)" />
+                  <Area type="monotone" dataKey="faculty" name="Faculty" stroke="#818CF8" strokeWidth={2} fillOpacity={0} />
                 </AreaChart>
               </ResponsiveContainer>
             </Box>
@@ -94,7 +94,7 @@ export default function SuperDashboard() {
           <Section title="Quick actions">
             <Box display="grid" gridTemplateColumns="1fr 1fr" gap={1.5}>
               {[['Add college', <AddBusinessIcon />, '/super/onboarding'], ['View reports', <AssessmentIcon />, '/super/analytics'], ['Manage licences', <TuneIcon />, '/super/quotas'], ['Platform settings', <SettingsIcon />, '/super/settings']].map(([l, ic, to]) => (
-                <Paper key={l} onClick={() => navigate(to)} sx={{ p: 2, textAlign: 'center', cursor: 'pointer', bgcolor: '#F3F0FF', border: 'none', '&:hover': { bgcolor: '#EDE7FF' }, '& svg': { color: '#6C47FF', fontSize: 28 } }}>
+                <Paper key={l} onClick={() => navigate(to)} sx={{ p: 2, textAlign: 'center', cursor: 'pointer', bgcolor: (t) => (t.palette.mode === 'dark' ? 'rgba(79,70,229,.14)' : '#EEF2FF'), border: 'none', '&:hover': { bgcolor: (t) => (t.palette.mode === 'dark' ? 'rgba(79,70,229,.22)' : '#E0E7FF') }, '& svg': { color: '#4F46E5', fontSize: 28 } }}>
                   {ic}<Typography variant="body2" fontWeight={600} mt={0.5}>{l}</Typography>
                 </Paper>
               ))}

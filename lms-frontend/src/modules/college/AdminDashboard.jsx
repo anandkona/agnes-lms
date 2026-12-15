@@ -37,7 +37,7 @@ export default function AdminDashboard({ department }) {
 
   return (
     <Box>
-      <PageHeader icon={<DashboardIcon />} title={`Welcome, ${user.full_name.split(' ').slice(0, 2).join(' ')}`} subtitle={department ? `${department} department · monitoring performance and training progress` : college?.name} quote={department ? 'Monitor. Mentor. Move ahead.' : 'Every student placement-ready.'} art="building" />
+      <PageHeader icon={<DashboardIcon />} greeting title={`Welcome, ${user.full_name.split(' ').slice(0, 2).join(' ')}`} subtitle={department ? `${department} department · monitoring performance and training progress` : college?.name} quote={department ? 'Monitor. Mentor. Move ahead.' : 'Every student placement-ready.'} art="building" />
       <StatGrid items={[
         { label: department ? 'Department students' : 'Total students', value: students.length, trend: department ? undefined : `${qs.left} seats left`, icon: <GroupsIcon /> },
         { label: 'Faculty & trainers', value: faculty.length, trend: department ? undefined : `${qf.left} left`, icon: <SchoolIcon /> },
@@ -45,13 +45,13 @@ export default function AdminDashboard({ department }) {
         { label: 'Attendance', value: `${attPct}%`, sub: 'last sessions', icon: <EventAvailableIcon /> },
       ]} />
       {!department && (
-        <Paper sx={{ p: 2.5, mb: 2.5, color: '#fff', border: 'none', background: 'linear-gradient(110deg,#1E1538,#6C47FF)', display: 'grid', gap: 3, gridTemplateColumns: { xs: '1fr', md: '1.3fr 1fr 1fr auto' }, alignItems: 'center' }}>
+        <Paper sx={{ p: 2.5, mb: 2.5, color: '#fff', border: 'none', background: '#1E1B4B', display: 'grid', gap: 3, gridTemplateColumns: { xs: '1fr', md: '1.3fr 1fr 1fr auto' }, alignItems: 'center' }}>
           <Box><Typography variant="overline" sx={{ color: '#FCD34D', fontWeight: 600 }}>Licence quota</Typography><Typography variant="body2" sx={{ opacity: 0.85 }}>Set by Agnes IT Solutions · subscription ends {college?.ends_at}</Typography></Box>
           {[['Students', qs], ['Faculty', qf]].map(([k, q]) => (
             <Box key={k}><Box display="flex" justifyContent="space-between"><Typography variant="body2">{k}</Typography><Typography variant="body2" fontWeight={600}>{q.used} / {q.max}</Typography></Box>
               <Meter value={q.used} max={q.max} color="#FCD34D" label={`${q.left} left`} /></Box>
           ))}
-          <Button variant="contained" sx={{ bgcolor: '#fff', color: '#6C47FF', '&:hover': { bgcolor: '#F3F0FF' } }} onClick={() => navigate('/admin/students')}>Manage users</Button>
+          <Button variant="contained" sx={{ bgcolor: 'background.paper', color: '#4F46E5', '&:hover': { bgcolor: (t) => (t.palette.mode === 'dark' ? 'rgba(79,70,229,.14)' : '#EEF2FF') } }} onClick={() => navigate('/admin/students')}>Manage users</Button>
         </Paper>
       )}
       <Grid container spacing={2}>
@@ -61,7 +61,7 @@ export default function AdminDashboard({ department }) {
               <ResponsiveContainer>
                 <BarChart data={department ? tiers : byDept}>
                   <CartesianGrid strokeDasharray="3 3" stroke="#E5EAF2" /><XAxis dataKey={department ? 't' : 'd'} tick={{ fontSize: 12 }} /><YAxis allowDecimals={false} tick={{ fontSize: 12 }} /><Tooltip />
-                  <Bar dataKey={department ? 'n' : 'students'} name="Students" fill="#6C47FF" radius={[6, 6, 0, 0]} />
+                  <Bar dataKey={department ? 'n' : 'students'} name="Students" fill="#4F46E5" radius={[6, 6, 0, 0]} />
                 </BarChart>
               </ResponsiveContainer>
             </Box>
@@ -74,7 +74,7 @@ export default function AdminDashboard({ department }) {
                 ? [['Students', <GroupsIcon />, `${base}/students`], ['Reports', <AssessmentIcon />, `${base}/reports`], ['Schedule', <EventAvailableIcon />, `${base}/schedule`], ['Results', <QuizIcon />, `${base}/results`]]
                 : [['Add student', <PersonAddIcon />, `${base}/students`], ['Courses', <MenuBookIcon />, `${base}/courses`], ['Assessments', <QuizIcon />, `${base}/assessments`], ['Announce', <CampaignIcon />, `${base}/announcements`]]
               ).map(([l, ic, to]) => (
-                <Paper key={l} onClick={() => navigate(to)} sx={{ p: 2, textAlign: 'center', cursor: 'pointer', bgcolor: '#F3F0FF', border: 'none', '&:hover': { bgcolor: '#EDE7FF' }, '& svg': { color: '#6C47FF', fontSize: 28 } }}>{ic}<Typography variant="body2" fontWeight={600} mt={0.5}>{l}</Typography></Paper>
+                <Paper key={l} onClick={() => navigate(to)} sx={{ p: 2, textAlign: 'center', cursor: 'pointer', bgcolor: (t) => (t.palette.mode === 'dark' ? 'rgba(79,70,229,.14)' : '#EEF2FF'), border: 'none', '&:hover': { bgcolor: (t) => (t.palette.mode === 'dark' ? 'rgba(79,70,229,.24)' : '#E0E7FF') }, '& svg': { color: '#4F46E5', fontSize: 28 } }}>{ic}<Typography variant="body2" fontWeight={600} mt={0.5}>{l}</Typography></Paper>
               ))}
             </Box>
           </Section>

@@ -1,6 +1,6 @@
 /* Menus and routes for the five portals. Each item maps to a module page.
    `cap` hides an item when the role has no access to that capability in the RBAC matrix. */
-import React from 'react';
+import React, { lazy } from 'react';
 import DashboardIcon from '@mui/icons-material/Dashboard';
 import ApartmentIcon from '@mui/icons-material/Apartment';
 import AddBusinessIcon from '@mui/icons-material/AddBusiness';
@@ -29,42 +29,58 @@ import CampaignIcon from '@mui/icons-material/Campaign';
 import NotificationsNoneIcon from '@mui/icons-material/NotificationsNone';
 import AutoAwesomeIcon from '@mui/icons-material/AutoAwesome';
 import RecordVoiceOverIcon from '@mui/icons-material/RecordVoiceOver';
-import InterviewPrep from '../modules/outcomes/InterviewPrep';
+const InterviewPrep = lazy(() => import('../modules/outcomes/InterviewPrep'));
 import EmojiEventsIcon from '@mui/icons-material/EmojiEvents';
 import MailOutlineIcon from '@mui/icons-material/MailOutline';
 import PersonOutlineIcon from '@mui/icons-material/PersonOutline';
 
-import SuperDashboard from '../modules/superadmin/SuperDashboard';
-import Colleges from '../modules/superadmin/Colleges';
-import Onboarding from '../modules/superadmin/Onboarding';
-import { Plans, Quotas, Subscriptions } from '../modules/superadmin/Subscriptions';
-import { AuditLogs, PlatformSettings, RbacMatrix } from '../modules/superadmin/Platform';
-import AdminDashboard from '../modules/college/AdminDashboard';
-import FacultyDashboard from '../modules/college/FacultyDashboard';
-import People from '../modules/college/People';
-import Academics from '../modules/college/Academics';
-import Institution from '../modules/college/Institution';
-import { Announcements, Notifications } from '../modules/college/Communication';
-import Courses from '../modules/learning/Courses';
-import CourseDetail from '../modules/learning/CourseDetail';
-import { CrtTracks, CrtTraining } from '../modules/learning/Crt';
-import Schedule from '../modules/schedule/Schedule';
-import { AttendanceStaff, AttendanceStudent } from '../modules/schedule/Attendance';
-import QuestionBank from '../modules/assess/QuestionBank';
-import Assessments, { AssessmentBuilder } from '../modules/assess/Assessments';
-import { ExamCenter, ExamRunner } from '../modules/assess/Exams';
-import { Evaluation, StudentResults } from '../modules/assess/Evaluation';
-import { AssignmentsStaff, AssignmentsStudent } from '../modules/assess/Assignments';
-import { ReadinessStaff, ReadinessStudent } from '../modules/outcomes/Readiness';
-import { CertificatesStaff, MyCertificates, VerifyCertificate } from '../modules/outcomes/Certificates';
-import { AiAssistant, Reports } from '../modules/outcomes/Reports';
-import Support from '../modules/superadmin/Support';
+import { LayoutDashboard, BookOpenCheck, GraduationCap, TrendingUp, Briefcase, Sparkles, MessagesSquare, BadgeCheck, Building2, CreditCard, BarChart3, ShieldCheck, Settings2, Users, ClipboardList, Megaphone, Cog, LifeBuoy } from 'lucide-react';
+const SuperDashboard = lazy(() => import('../modules/superadmin/SuperDashboard'));
+const Colleges = lazy(() => import('../modules/superadmin/Colleges'));
+const Onboarding = lazy(() => import('../modules/superadmin/Onboarding'));
+const Plans = lazy(() => import('../modules/superadmin/Subscriptions').then((m) => ({ default: m.Plans })));
+const Quotas = lazy(() => import('../modules/superadmin/Subscriptions').then((m) => ({ default: m.Quotas })));
+const Subscriptions = lazy(() => import('../modules/superadmin/Subscriptions').then((m) => ({ default: m.Subscriptions })));
+const AuditLogs = lazy(() => import('../modules/superadmin/Platform').then((m) => ({ default: m.AuditLogs })));
+const PlatformSettings = lazy(() => import('../modules/superadmin/Platform').then((m) => ({ default: m.PlatformSettings })));
+const RbacMatrix = lazy(() => import('../modules/superadmin/Platform').then((m) => ({ default: m.RbacMatrix })));
+const AdminDashboard = lazy(() => import('../modules/college/AdminDashboard'));
+const FacultyDashboard = lazy(() => import('../modules/college/FacultyDashboard'));
+const People = lazy(() => import('../modules/college/People'));
+const Academics = lazy(() => import('../modules/college/Academics'));
+const Institution = lazy(() => import('../modules/college/Institution'));
+const Announcements = lazy(() => import('../modules/college/Communication').then((m) => ({ default: m.Announcements })));
+const Notifications = lazy(() => import('../modules/college/Communication').then((m) => ({ default: m.Notifications })));
+const Courses = lazy(() => import('../modules/learning/Courses'));
+const CourseDetail = lazy(() => import('../modules/learning/CourseDetail'));
+const CrtTracks = lazy(() => import('../modules/learning/Crt').then((m) => ({ default: m.CrtTracks })));
+const CrtTraining = lazy(() => import('../modules/learning/Crt').then((m) => ({ default: m.CrtTraining })));
+const Schedule = lazy(() => import('../modules/schedule/Schedule'));
+const AttendanceStaff = lazy(() => import('../modules/schedule/Attendance').then((m) => ({ default: m.AttendanceStaff })));
+const AttendanceStudent = lazy(() => import('../modules/schedule/Attendance').then((m) => ({ default: m.AttendanceStudent })));
+const QuestionBank = lazy(() => import('../modules/assess/QuestionBank'));
+const Assessments = lazy(() => import('../modules/assess/Assessments'));
+const AssessmentBuilder = lazy(() => import('../modules/assess/Assessments').then((m) => ({ default: m.AssessmentBuilder })));
+const ExamCenter = lazy(() => import('../modules/assess/Exams').then((m) => ({ default: m.ExamCenter })));
+const ExamRunner = lazy(() => import('../modules/assess/Exams').then((m) => ({ default: m.ExamRunner })));
+const Evaluation = lazy(() => import('../modules/assess/Evaluation').then((m) => ({ default: m.Evaluation })));
+const StudentResults = lazy(() => import('../modules/assess/Evaluation').then((m) => ({ default: m.StudentResults })));
+const AssignmentsStaff = lazy(() => import('../modules/assess/Assignments').then((m) => ({ default: m.AssignmentsStaff })));
+const AssignmentsStudent = lazy(() => import('../modules/assess/Assignments').then((m) => ({ default: m.AssignmentsStudent })));
+const ReadinessStaff = lazy(() => import('../modules/outcomes/Readiness').then((m) => ({ default: m.ReadinessStaff })));
+const ReadinessStudent = lazy(() => import('../modules/outcomes/Readiness').then((m) => ({ default: m.ReadinessStudent })));
+const CertificatesStaff = lazy(() => import('../modules/outcomes/Certificates').then((m) => ({ default: m.CertificatesStaff })));
+const MyCertificates = lazy(() => import('../modules/outcomes/Certificates').then((m) => ({ default: m.MyCertificates })));
+const VerifyCertificate = lazy(() => import('../modules/outcomes/Certificates').then((m) => ({ default: m.VerifyCertificate })));
+const AiAssistant = lazy(() => import('../modules/outcomes/Reports').then((m) => ({ default: m.AiAssistant })));
+const Reports = lazy(() => import('../modules/outcomes/Reports').then((m) => ({ default: m.Reports })));
+const Support = lazy(() => import('../modules/superadmin/Support'));
 import SupportAgentIcon from '@mui/icons-material/SupportAgent';
 
-import StudentDashboard from '../modules/college/StudentDashboard';
-import Analytics from '../pages/Analytics';
-import Messages from '../pages/Messages';
-import MyProfile from '../modules/college/MyProfile';
+const StudentDashboard = lazy(() => import('../modules/college/StudentDashboard'));
+const Analytics = lazy(() => import('../pages/Analytics'));
+const Messages = lazy(() => import('../pages/Messages'));
+const MyProfile = lazy(() => import('../modules/college/MyProfile'));
 
 const i = (C) => <C fontSize="small" />;
 
@@ -184,3 +200,53 @@ export const fullPath = (portal, item) => `${portal.base}/${item.path}`.replace(
 
 /* menu entries that depend on a college feature switched on by the Super Admin */
 export const FEATURE_OF_PATH = { courses: 'lms', crt: 'crt', assessments: 'assessments', exams: 'assessments', evaluation: 'assessments', questions: 'assessments', results: 'assessments', certificates: 'certificates', readiness: 'readiness', reports: 'reports', analytics: 'reports', ai: 'ai', interview: 'ai' };
+
+
+/* Side-menu groups per role. Every visible menu item belongs to one group (items not listed go to "More").
+   A group with `flat` shows as a plain item; the others open as a dropdown with their items inside. */
+const G = (label, icon, paths, flat = false) => ({ label, icon, paths, flat });
+const DASH = G('Dashboard', LayoutDashboard, [''], true);
+export const PORTAL_GROUPS = {
+  student: [
+    G('Dashboard', LayoutDashboard, ['dashboard'], true),
+    G('Learning Management', BookOpenCheck, ['courses', 'crt', 'timetable', 'assignments']),
+    G('Examinations & Academics', GraduationCap, ['exams', 'attendance']),
+    G('Performance & Results', TrendingUp, ['results', 'analytics']),
+    G('Career & Placement', Briefcase, ['readiness', 'interview']),
+    G('AI & Smart Tools', Sparkles, ['ai']),
+    G('Communication', MessagesSquare, ['messages']),
+    G('Certifications', BadgeCheck, ['certificates', 'verify']),
+  ],
+  super_admin: [
+    DASH,
+    G('Colleges & Onboarding', Building2, ['colleges', 'onboarding']),
+    G('Plans & Billing', CreditCard, ['subscriptions', 'quotas', 'plans']),
+    G('Analytics', BarChart3, ['analytics']),
+    G('Security & Access', ShieldCheck, ['rbac', 'audit']),
+    G('Platform', Settings2, ['support', 'settings']),
+  ],
+  college_admin: [
+    DASH,
+    G('People & Academics', Users, ['students', 'faculty', 'academics', 'attendance']),
+    G('Learning & Training', BookOpenCheck, ['courses', 'crt', 'schedule', 'assignments']),
+    G('Assessments & Results', ClipboardList, ['questions', 'assessments', 'evaluation']),
+    G('Career & Certification', Briefcase, ['readiness', 'certificates', 'verify']),
+    G('Communication & Reports', Megaphone, ['announcements', 'reports', 'ai']),
+    G('Administration', Cog, ['settings', 'audit', 'support']),
+  ],
+  hod: [
+    DASH,
+    G('People & Academics', Users, ['students', 'faculty', 'academics', 'attendance']),
+    G('Learning & Training', BookOpenCheck, ['courses', 'schedule']),
+    G('Assessments & Results', ClipboardList, ['questions', 'evaluation']),
+    G('Career & Certification', Briefcase, ['readiness', 'certificates', 'verify']),
+    G('Reports', BarChart3, ['reports']),
+  ],
+  faculty: [
+    DASH,
+    G('Teaching', BookOpenCheck, ['courses', 'schedule', 'attendance', 'assignments']),
+    G('Assessments & Results', ClipboardList, ['questions', 'assessments', 'evaluation']),
+    G('Communication & Tools', Megaphone, ['messages', 'reports', 'ai']),
+    G('Certifications', BadgeCheck, ['certificates', 'verify']),
+  ],
+};

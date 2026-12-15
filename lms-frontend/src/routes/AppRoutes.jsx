@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+import React, { Suspense, lazy, useMemo } from 'react';
 import { Navigate, Outlet, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import Swal from 'sweetalert2';
 import { Box, Button } from '@mui/material';
@@ -8,20 +8,24 @@ import { ROLE_HOME, useAuth } from '../auth/AuthContext';
 import { FEATURE_OF_PATH, PORTALS, fullPath } from '../portals/portals';
 import { db } from '../demo/db';
 import { collegeFeatures } from '../demo/lms';
-import { VerifyCertificate } from '../modules/outcomes/Certificates';
+const VerifyCertificate = lazy(() => import('../modules/outcomes/Certificates').then((m) => ({ default: m.VerifyCertificate })));
 import { snack } from '../ui/snackbar';
-import CourseDetail from '../modules/learning/CourseDetail';
+const CourseDetail = lazy(() => import('../modules/learning/CourseDetail'));
 import ErrorBoundary from '../ui/ErrorBoundary';
 
 /* One router for all five portals. A signed-in user only gets the routes of their own role;
    anything else redirects to their home page. Certificate verification is public. */
+const PageFallback = () => <Box sx={{ height: 3, mt: 1, borderRadius: 2, bgcolor: 'primary.main', opacity: 0.35 }} aria-label="Loading" />;
+
+const LOGOUT_ICON = '<svg xmlns="http://www.w3.org/2000/svg" width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>';
+
 export default function AppRoutes({ mode, onToggleMode }) {
   const auth = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
 
   const onLogout = async () => {
-    const r = await Swal.fire({ title: 'Log out?', text: 'You will need to sign in again to continue.', icon: 'question', showCancelButton: true, confirmButtonText: 'Log out', confirmButtonColor: '#6C47FF', reverseButtons: true });
+    const r = await Swal.fire({ title: 'Log out?', text: 'You will need to sign in again to continue.', icon: 'question', iconHtml: LOGOUT_ICON, showCancelButton: true, confirmButtonText: 'Log out', confirmButtonColor: '#4F46E5', reverseButtons: true });
     if (!r.isConfirmed) return;
     await auth.logout();
     navigate('/login', { replace: true });
@@ -47,22 +51,22 @@ export default function AppRoutes({ mode, onToggleMode }) {
   /* Chrome-less verification page, loaded inside the iframe viewer (signed in or not). */
   if (location.pathname.startsWith('/embed/verify')) {
     return (
-      <Routes>
+      <Suspense fallback={<PageFallback />}><Routes>
         <Route path="/embed/verify/:number" element={<Box sx={{ p: { xs: 2, md: 3 } }}><VerifyCertificate /></Box>} />
         <Route path="*" element={<Box sx={{ p: 3 }}><VerifyCertificate /></Box>} />
-      </Routes>
+      </Routes></Suspense>
     );
   }
 
   if (!auth.user) {
     return (
-      <Routes>
+      <Suspense fallback={<PageFallback />}><Routes>
         <Route path="/login" element={<Login />} />
         <Route path="/c/:code" element={<Login />} />
         <Route path="/verify" element={publicVerify} />
         <Route path="/verify/:number" element={publicVerify} />
         <Route path="*" element={<Navigate to="/login" replace />} />
-      </Routes>
+      </Routes></Suspense>
     );
   }
 
@@ -72,7 +76,7 @@ export default function AppRoutes({ mode, onToggleMode }) {
   return (
     <Routes>
       {/* One layout for every page: the side menu and top bar stay mounted, only the page changes */}
-      <Route element={<DashboardLayout portal={portal} onLogout={onLogout}><ErrorBoundary resetKey={location.pathname} onHome={() => navigate(ROLE_HOME[auth.role] || '/')}><Outlet /></ErrorBoundary></DashboardLayout>}>
+      <Route element={<DashboardLayout portal={portal} onLogout={onLogout}><ErrorBoundary resetKey={location.pathname} onHome={() => navigate(ROLE_HOME[auth.role] || '/')}><Suspense fallback={<PageFallback />}><Outlet /></Suspense></ErrorBoundary></DashboardLayout>}>
         {portal.items.flatMap((item) => [
           <Route key={fullPath(portal, item)} path={fullPath(portal, item)} element={item.page(ctx)} />,
           ...(item.children || []).map((c) => {

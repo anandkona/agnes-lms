@@ -76,7 +76,7 @@ export function useTween(value, duration = 1) {
 
 /* Hover-lift + press feedback for any card. */
 export const hoverLift = {
-  whileHover: { y: -5, boxShadow: '0 18px 36px rgba(30,21,56,.14)' },
+  whileHover: { y: -5, boxShadow: '0 18px 36px rgba(30,27,75,.14)' },
   whileTap: { scale: 0.985 },
   transition: { type: 'spring', stiffness: 320, damping: 24 },
 };

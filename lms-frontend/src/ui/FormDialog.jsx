@@ -60,7 +60,7 @@ export default function FormDialog({ open, title, fields, initial = {}, submitLa
       case 'tags': return <TextField {...common} value={Array.isArray(v) ? v.join(', ') : v ?? ''} onChange={(e) => set(fd.name, e.target.value.split(',').map((x) => x.trim()).filter(Boolean))} helperText={err || fd.help || 'Separate with commas'} />;
       /* 12-hour time picker (value stays "HH:MM") */
       case 'time': {
-        const list = TIME_OPTIONS.some((o) => o.value === v) || !v ? TIME_OPTIONS : [{ value: v, label: time12(v) }, ...TIME_OPTIONS];
+        const base = fd.options ? opts(fd) : TIME_OPTIONS; const list = base.some((o) => o.value === v) || !v ? base : [{ value: v, label: time12(v) }, ...base];
         return <TextField select {...common} slotProps={{ select: { MenuProps: { PaperProps: { sx: { maxHeight: 300 } } } } }}>{list.map((o) => <MenuItem key={o.value} value={o.value}>{o.label}</MenuItem>)}</TextField>;
       }
       case 'date': case 'number': return <TextField {...common} type={fd.type} slotProps={{ inputLabel: { shrink: true }, htmlInput: { min: fd.min, max: fd.max, step: fd.step } }} />;

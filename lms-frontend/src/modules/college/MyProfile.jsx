@@ -52,8 +52,8 @@ function Summary({ u, sections, batches }) {
   const missing = sections.flatMap((s) => s.fields).filter((f) => !f.staffOnly && isEmpty(u[f.name]) && !OPTIONAL_FOR_COMPLETION.includes(f.name)).slice(0, 4);
   const college = db().colleges.find((c) => c.id === u.college_id);
   const idLine = u.user_type === 'student'
-    ? <>Student ID <b style={{ fontWeight: 600, color: '#1F2337' }}>{u.roll_number}</b></>
-    : u.employee_id ? <>Employee ID <b style={{ fontWeight: 600, color: '#1F2337' }}>{u.employee_id}</b></> : u.email;
+    ? <>Student ID <b style={{ fontWeight: 600, color: 'text.primary' }}>{u.roll_number}</b></>
+    : u.employee_id ? <>Employee ID <b style={{ fontWeight: 600, color: 'text.primary' }}>{u.employee_id}</b></> : u.email;
   const detail = u.user_type === 'student'
     ? [u.programme, u.department, batches.find((b) => b.id === u.batch_id)?.name, u.semester && `Sem ${u.semester}`]
     : [u.designation, u.department, college?.name];
@@ -78,7 +78,7 @@ function Summary({ u, sections, batches }) {
         </Tooltip>
         {u.photo && (
           <Tooltip title="Remove photo">
-            <IconButton size="small" aria-label="Remove photo" onClick={removePhoto} sx={{ position: 'absolute', left: -4, bottom: -4, bgcolor: '#fff', color: 'error.main', border: '1px solid', borderColor: 'divider', '&:hover': { bgcolor: '#FEF2F2' } }}>
+            <IconButton size="small" aria-label="Remove photo" onClick={removePhoto} sx={{ position: 'absolute', left: -4, bottom: -4, bgcolor: 'background.paper', color: 'error.main', border: '1px solid', borderColor: 'divider', '&:hover': { bgcolor: '#FEF2F2' } }}>
               <DeleteOutlineIcon sx={{ fontSize: 16 }} />
             </IconButton>
           </Tooltip>
@@ -131,7 +131,7 @@ function LinksPanel({ u }) {
       {links.length === 0 && <Typography variant="body2" color="text.secondary">No links yet. Add your portfolio, projects, certificates or social profiles.</Typography>}
       {links.map((l, i) => (
         <Box key={`${l.url}${i}`} sx={{ display: 'flex', alignItems: 'center', gap: 1.5, py: 1, borderTop: i ? '1px solid' : 'none', borderColor: 'divider' }}>
-          <Box sx={{ width: 34, height: 34, borderRadius: 2, display: 'grid', placeItems: 'center', bgcolor: 'rgba(108,71,255,.1)', color: 'primary.main', flexShrink: 0 }}><LinkIcon fontSize="small" /></Box>
+          <Box sx={{ width: 34, height: 34, borderRadius: 2, display: 'grid', placeItems: 'center', bgcolor: 'rgba(79,70,229,.1)', color: 'primary.main', flexShrink: 0 }}><LinkIcon fontSize="small" /></Box>
           <Box flexGrow={1} minWidth={0}>
             <Typography fontSize={14} fontWeight={500} noWrap>{l.title}</Typography>
             <Typography component="a" href={l.url} target="_blank" rel="noopener noreferrer" fontSize={13} color="primary.main" noWrap display="block" sx={{ textDecoration: 'none', '&:hover': { textDecoration: 'underline' } }}>{l.url}</Typography>

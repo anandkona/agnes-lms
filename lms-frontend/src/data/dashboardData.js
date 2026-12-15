@@ -1,14 +1,14 @@
 export const statsData = [
-  { id: 'courses', title: 'Enrolled Courses', value: '6', trend: '↑ +1', color: '#6C47FF', bg: '#F3F0FF' },
-  { id: 'exams', title: 'Upcoming Exams', value: '3', trend: '↑ +0', color: '#7357E8', bg: '#F3F0FF' },
+  { id: 'courses', title: 'Enrolled Courses', value: '6', trend: '↑ +1', color: '#4F46E5', bg: '#EEF2FF' },
+  { id: 'exams', title: 'Upcoming Exams', value: '3', trend: '↑ +0', color: '#818CF8', bg: '#EEF2FF' },
   { id: 'score', title: 'Average Score', value: '82%', trend: '↑ +2%', color: '#22B573', bg: '#ECFDF5' },
-  { id: 'attendance', title: 'Attendance', value: '91%', trend: '↑ +1%', color: '#F5A623', bg: '#FEF3C7' },
+  { id: 'attendance', title: 'Attendance', value: '91%', trend: '↑ +1%', color: '#F43F5E', bg: '#FFE4E6' },
 ];
 
 export const coursesData = [
-  { id: 1, title: 'Java Programming', progress: 70, code: '</>', bg: '#1E40AF', image: '/images/java-programming.jpg', instructor: 'Dr. R. Sharma', modules: 12 },
+  { id: 1, title: 'Java Programming', progress: 70, code: '</>', bg: '#3730A3', image: '/images/java-programming.jpg', instructor: 'Dr. R. Sharma', modules: 12 },
   { id: 2, title: 'Database Systems', progress: 45, code: 'DB', bg: '#5B34E6', image: '/images/database-systems.jpg', instructor: 'Prof. S. Nair', modules: 10 },
-  { id: 3, title: 'Python for Data Science', progress: 80, code: 'Py', bg: '#1E1538', image: '/images/python-data-science.jpg', instructor: 'Dr. A. Verma', modules: 14 },
+  { id: 3, title: 'Python for Data Science', progress: 80, code: 'Py', bg: '#1E1B4B', image: '/images/python-data-science.jpg', instructor: 'Dr. A. Verma', modules: 14 },
 ];
 
 export const examsData = [
@@ -27,21 +27,21 @@ export const performanceData = [
 ];
 
 export const subjectPerformanceData = [
-  { subject: 'Java', percentage: 88, color: '#6C47FF' },
-  { subject: 'DBMS', percentage: 79, color: '#7357E8' },
+  { subject: 'Java', percentage: 88, color: '#4F46E5' },
+  { subject: 'DBMS', percentage: 79, color: '#818CF8' },
   { subject: 'Python', percentage: 92, color: '#22B573' },
-  { subject: 'Networks', percentage: 72, color: '#F5A623' },
+  { subject: 'Networks', percentage: 72, color: '#F43F5E' },
 ];
 
 export const scheduleData = [
-  { time: '09:00 AM – 10:00 AM', title: 'Web Technologies (Lecture)', color: '#6C47FF' },
-  { time: '11:00 AM – 12:00 PM', title: 'DBMS (Lab)', color: '#7357E8' },
+  { time: '09:00 AM – 10:00 AM', title: 'Web Technologies (Lecture)', color: '#4F46E5' },
+  { time: '11:00 AM – 12:00 PM', title: 'DBMS (Lab)', color: '#818CF8' },
   { time: '02:00 PM – 03:00 PM', title: 'Library Study', color: '#22B573' },
 ];
 
 export const notificationsData = [
-  { id: 1, text: 'New assignment posted: Web Technologies', time: '2 hours ago', color: '#6C47FF' },
-  { id: 2, text: 'Exam schedule updated for Database Systems', time: '1 day ago', color: '#7357E8' },
+  { id: 1, text: 'New assignment posted: Web Technologies', time: '2 hours ago', color: '#4F46E5' },
+  { id: 2, text: 'Exam schedule updated for Database Systems', time: '1 day ago', color: '#818CF8' },
   { id: 3, text: 'Results declared for Python for Data Science', time: '2 days ago', color: '#22B573' },
 ];
 

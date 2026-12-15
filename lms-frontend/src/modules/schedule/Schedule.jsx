@@ -11,7 +11,7 @@ import FormDialog from '../../ui/FormDialog';
 import useStore from '../../ui/useStore';
 import { confirm, notify } from '../../ui/feedback';
 import { localDate, rows, today } from '../../demo/db';
-import { cancelSession, collegePeriods, createSession, rescheduleSession, trainingHours, userName } from '../../demo/lms';
+import { cancelSession, collegeHours, collegePeriods, createSession, rescheduleSession, timingProblem, trainingHours, userName } from '../../demo/lms';
 import { StatGrid } from '../../ui/kit';
 import { run } from '../../ui/feedback';
 import EventIcon from '@mui/icons-material/Event';
@@ -20,9 +20,10 @@ import EventBusyIcon from '@mui/icons-material/EventBusy';
 import UpdateIcon from '@mui/icons-material/Update';
 import { useAuth } from '../../auth/AuthContext';
 import { can } from '../../demo/rbac';
-import { timeRange } from '../../ui/time';
+import { TIME_OPTIONS, timeRange } from '../../ui/time';
+import { useConflicts } from '../../ui/conflictFlow';
 
-const COLORS = ['#6C47FF', '#7357E8', '#22B573', '#F5A623', '#EC4899', '#0EA5E9', '#EF4444', '#14B8A6'];
+const COLORS = ['#4F46E5', '#818CF8', '#22B573', '#F43F5E', '#EC4899', '#0EA5E9', '#EF4444', '#14B8A6'];
 const monday = (d) => { const x = new Date(d); const k = (x.getDay() + 6) % 7; x.setDate(x.getDate() - k); return x; };
 const iso = (d) => localDate(d);
 
@@ -43,7 +44,7 @@ export function WeekView({ sessions }) {
           const list = sessions.filter((s) => s.date === iso(d)).sort((a, b) => a.start.localeCompare(b.start));
           const isToday = iso(d) === today();
           return (
-            <Box key={iso(d)} sx={{ minHeight: 150, borderRadius: 2, p: 1, bgcolor: isToday ? '#F3F0FF' : 'action.hover', border: isToday ? '2px solid #6C47FF' : '1px solid transparent' }}>
+            <Box key={iso(d)} sx={{ minHeight: 150, borderRadius: 2, p: 1, bgcolor: isToday ? '#EEF2FF' : 'action.hover', border: isToday ? '2px solid #4F46E5' : '1px solid transparent' }}>
               <Typography variant="caption" fontWeight={600} color={isToday ? 'primary' : 'text.secondary'}>{d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })}</Typography>
               {list.map((s) => (
                 <Box key={s.id} sx={{ mt: 1, p: 1, borderRadius: 1.5, bgcolor: 'background.paper', borderLeft: `4px solid ${COLORS[s.course_id % COLORS.length]}` }}>
@@ -65,8 +66,8 @@ export function WeekView({ sessions }) {
    day-by-day list. Faculty can click one of their classes to reschedule or cancel it. */
 const DAY_NAMES = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 const SUBJECT_COLORS = [
-  { bg: '#EEF2FF', bar: '#6366F1' }, { bg: '#ECFDF5', bar: '#10B981' }, { bg: '#FFF7ED', bar: '#F97316' }, { bg: '#FDF2F8', bar: '#EC4899' },
-  { bg: '#F0F9FF', bar: '#0EA5E9' }, { bg: '#FEFCE8', bar: '#CA8A04' }, { bg: '#F5F3FF', bar: '#8B5CF6' }, { bg: '#F0FDFA', bar: '#14B8A6' },
+  { bg: '#EEF2FF', bar: '#6366F1' }, { bg: '#ECFDF5', bar: '#10B981' }, { bg: '#F8FAFF', bar: '#F97316' }, { bg: '#FDF2F8', bar: '#EC4899' },
+  { bg: '#F0F9FF', bar: '#0EA5E9' }, { bg: '#FEFCE8', bar: '#CA8A04' }, { bg: '#EEF2FF', bar: '#818CF8' }, { bg: '#F0FDFA', bar: '#14B8A6' },
 ];
 export const colorOf = (s) => SUBJECT_COLORS[(Number(s.course_id) || 0) % SUBJECT_COLORS.length];
 export const splitTitle = (t = '') => { const m = /^(.*?)\s*\(([^)]+)\)\s*$/.exec(t); return m ? { subject: m[1], kind: m[2] } : { subject: t, kind: '' }; };
@@ -100,7 +101,8 @@ function Timetable({ sessions, who, onPick }) {
   const week = sessions.filter((s) => days.some((d) => d.date === s.date));
   /* columns: every period of the college day (Institution & Settings → College timings), plus any class at other times */
   const periods = collegePeriods();
-  const lunchSlots = new Set(periods.filter((p) => p.lunch).map((p) => `${p.start}–${p.end}`));
+  const blockKind = Object.fromEntries(periods.filter((p) => p.lunch || p.brk).map((p) => [`${p.start}–${p.end}`, p.lunch ? 'lunch' : 'break']));
+  const lunchSlots = { has: (t) => Boolean(blockKind[t]) }; // lunch and short breaks
   const slots = week.length ? [...new Set([...periods.map((p) => `${p.start}–${p.end}`), ...week.map((s) => `${s.start}–${s.end}`)])].sort() : [];
   const at = (date, slot) => week.filter((s) => s.date === date && `${s.start}–${s.end}` === slot);
   const shift = (n) => { const d = new Date(start); d.setDate(d.getDate() + n * 7); setStart(d); };
@@ -139,14 +141,14 @@ function Timetable({ sessions, who, onPick }) {
       })() : (
         <>
           {/* Rounded, bordered frame with a soft shadow; the outer cell borders are hidden so the frame draws the edge */}
-          <Box sx={{ display: { xs: 'none', md: 'block' }, border: '1px solid', borderColor: 'divider', borderRadius: 3, overflow: 'hidden', boxShadow: '0 4px 18px rgba(31,35,55,.08)',
+          <Box sx={{ display: { xs: 'none', md: 'block' }, border: '1px solid', borderColor: 'divider', borderRadius: 3, overflow: 'hidden', boxShadow: '0 4px 18px rgba(30,27,75,.08)',
             '& tr > *:first-of-type': { borderLeftColor: 'transparent' }, '& tr > *:last-of-type': { borderRightColor: 'transparent' }, '& thead tr > *': { borderTopColor: 'transparent' }, '& tbody tr:last-of-type > *': { borderBottomColor: 'transparent' } }}>
           <Box sx={{ overflowX: 'auto' }}>{/* many periods: the grid scrolls sideways instead of squeezing the class cards */}
           <Box component="table" sx={{ width: '100%', minWidth: 130 + slots.length * 128, borderCollapse: 'collapse', tableLayout: 'fixed', '& td, & th': { overflowWrap: 'normal', wordBreak: 'normal', hyphens: 'auto' } }}>
             <thead>
               <tr>
                 <Box component="th" sx={{ ...cellSx, width: 130, bgcolor: 'action.hover', fontSize: 13 }}>Day</Box>
-                {slots.map((t) => <Box component="th" key={t} sx={{ ...cellSx, bgcolor: 'action.hover', fontSize: 13, fontWeight: 600, ...(lunchSlots.has(t) ? { width: 90, color: 'text.secondary' } : {}) }}>{lunchSlots.has(t) ? <>Lunch<Typography component="span" display="block" sx={{ fontSize: 11.5, fontWeight: 400 }}>{timeRange(...t.split('–'))}</Typography></> : timeRange(...t.split('–'))}</Box>)}
+                {slots.map((t) => <Box component="th" key={t} sx={{ ...cellSx, bgcolor: 'action.hover', fontSize: 13, fontWeight: 600, ...(lunchSlots.has(t) ? { width: blockKind[t] === 'break' ? 72 : 90, color: 'text.secondary' } : {}) }}>{lunchSlots.has(t) ? <>{blockKind[t] === 'break' ? 'Break' : 'Lunch'}<Typography component="span" display="block" sx={{ fontSize: 11.5, fontWeight: 400 }}>{timeRange(...t.split('–'))}</Typography></> : timeRange(...t.split('–'))}</Box>)}
               </tr>
             </thead>
             <tbody>
@@ -154,13 +156,13 @@ function Timetable({ sessions, who, onPick }) {
                 const isToday = d.date === today();
                 return (
                   <Box component="tr" key={d.date} sx={{ bgcolor: isToday ? '#FAF8FF' : 'transparent' }}>
-                    <Box component="td" sx={{ ...cellSx, boxShadow: isToday ? 'inset 4px 0 0 #6C47FF' : undefined }}>
+                    <Box component="td" sx={{ ...cellSx, boxShadow: isToday ? 'inset 4px 0 0 #4F46E5' : undefined }}>
                       <Typography variant="body2" fontWeight={600}>{d.name}</Typography>
                       <Typography variant="caption" color={isToday ? 'primary' : 'text.secondary'} fontWeight={isToday ? 600 : 400}>{isToday ? 'Today' : d.label}</Typography>
                     </Box>
                     {slots.map((t) => {
                       const list = at(d.date, t);
-                      if (lunchSlots.has(t) && !list.length) return <Box component="td" key={t} sx={{ ...cellSx, bgcolor: 'rgba(245,166,35,.06)', textAlign: 'center' }}><Typography sx={{ fontSize: 18 }}>🍽️</Typography></Box>;
+                      if (lunchSlots.has(t) && !list.length) return <Box component="td" key={t} sx={{ ...cellSx, bgcolor: 'rgba(245,166,35,.06)', textAlign: 'center' }}><Typography sx={{ fontSize: 18 }}>{blockKind[t] === 'break' ? '☕' : '🍽️'}</Typography></Box>;
                       return <Box component="td" key={t} sx={cellSx}>{list.length ? list.map((s) => <ClassCell key={s.id} s={s} who={who} onPick={onPick} />) : <Typography variant="body2" color="text.disabled" px={1}>—</Typography>}</Box>;
                     })}
                   </Box>
@@ -176,8 +178,8 @@ function Timetable({ sessions, who, onPick }) {
               const list = week.filter((s) => s.date === d.date).sort((a, b) => a.start.localeCompare(b.start));
               const isToday = d.date === today();
               return (
-                <Box key={d.date} sx={{ mb: 1.5, border: '1px solid', borderColor: isToday ? 'primary.main' : 'divider', borderRadius: 3, overflow: 'hidden', boxShadow: '0 4px 14px rgba(31,35,55,.07)' }}>
-                  <Box sx={{ px: 1.5, py: 1, bgcolor: isToday ? '#F3F0FF' : 'action.hover', display: 'flex', justifyContent: 'space-between' }}>
+                <Box key={d.date} sx={{ mb: 1.5, border: '1px solid', borderColor: isToday ? 'primary.main' : 'divider', borderRadius: 3, overflow: 'hidden', boxShadow: '0 4px 14px rgba(30,27,75,.07)' }}>
+                  <Box sx={{ px: 1.5, py: 1, bgcolor: isToday ? '#EEF2FF' : 'action.hover', display: 'flex', justifyContent: 'space-between' }}>
                     <Typography variant="body2" fontWeight={600}>{d.name}</Typography>
                     <Typography variant="caption" color={isToday ? 'primary' : 'text.secondary'} fontWeight={600}>{isToday ? 'Today' : d.label}</Typography>
                   </Box>
@@ -202,6 +204,20 @@ export default function Schedule() {
   const { role, user } = useAuth();
   const write = can(role, 'sessions.manage', 'write');
   const [form, setForm] = useState(null);
+  const conflicts = useConflicts();
+  /* class times offered only inside the college day (Institution & Settings → College timings) */
+  const day = collegeHours();
+  const startOpts = TIME_OPTIONS.filter((o) => o.value >= day.start && o.value < day.end);
+  const endOpts = TIME_OPTIONS.filter((o) => o.value > day.start && o.value <= day.end);
+  const dayHelp = `College day ${timeRange(day.start, day.end)}`;
+  /* outside the college day: a clear alert and nothing is saved; into lunch or a break: ask first */
+  const timingOk = async (f, title, text, ok) => {
+    if (f.end <= f.start) { await Swal.fire({ icon: 'error', title: 'Check the class time', text: 'The end time must be after the start time.' }); return false; }
+    const p = timingProblem(f.start, f.end);
+    if (p.error) { await Swal.fire({ icon: 'error', title: 'Outside college timings', text: p.error, confirmButtonText: 'Change the time' }); return false; }
+    if (p.warning) return confirm({ title: 'This class runs into a break', text: `${p.warning} Schedule it anyway?`, ok: 'Schedule anyway' });
+    return confirm({ title, text, ok });
+  };
   const [batch, setBatch] = useState('');
   const [resch, setResch] = useState(null);
   const [pick, setPick] = useState(null);
@@ -244,21 +260,23 @@ export default function Schedule() {
           <Button size="small" color="error" onClick={async () => { const r = await Swal.fire({ title: `Cancel ${s.title}?`, input: 'text', inputLabel: 'Reason (students are notified)', showCancelButton: true, confirmButtonText: 'Cancel session', confirmButtonColor: '#DC2626', inputValidator: (v) => (!v ? 'Give a reason' : undefined) }); if (r.isConfirmed) await run(() => cancelSession(s.id, r.value), 'Session cancelled'); }}>Cancel</Button>
         </Box>) : undefined} />
       </>)}
+      {/* time lists limited to the college day; outside it a clear alert, into lunch/breaks a warning */}
       <FormDialog open={Boolean(resch)} title={`Reschedule · ${resch?.title}`} initial={{ date: resch?.date, start: resch?.start, end: resch?.end }} onClose={() => setResch(null)} submitLabel="Reschedule"
-        fields={[{ name: 'date', label: 'New date', type: 'date', min: today(), required: true }, { name: 'start', label: 'Start', type: 'time', required: true, half: true }, { name: 'end', label: 'End', type: 'time', required: true, half: true }]}
-        onSubmit={async (f) => { if (!await confirm({ title: 'Reschedule this session?', text: 'The batch sees the new time straight away.', ok: 'Reschedule' })) return; await rescheduleSession(resch.id, f); notify('Rescheduled'); setResch(null); }} />
+        fields={[{ name: 'date', label: 'New date', type: 'date', min: today(), required: true }, { name: 'start', label: 'Start', type: 'time', required: true, half: true, options: startOpts, help: dayHelp }, { name: 'end', label: 'End', type: 'time', required: true, half: true, options: endOpts }]}
+        onSubmit={async (f) => { if (!await timingOk(f, 'Reschedule this session?', 'The batch sees the new time straight away.', 'Reschedule')) return; await conflicts.handle(async ({ patch, override }) => { await rescheduleSession(resch.id, { ...f, ...patch, ...(override ? { conflict_override: override } : {}) }); notify('Rescheduled'); setResch(null); }); }} />
       <FormDialog open={Boolean(form)} title="Schedule a session" initial={form || {}} onClose={() => setForm(null)} submitLabel="Schedule"
         fields={[{ name: 'title', label: 'Session title', required: true }, { name: 'course_id', label: 'Course', type: 'select', options: courses.map((c) => ({ value: c.id, label: c.title })), required: true, half: true },
           { name: 'batch_id', label: 'Batch', type: 'select', options: batches.map((b) => ({ value: b.id, label: b.name })), required: true, half: true },
           ...(role === 'faculty' ? [] : [{ name: 'faculty_id', label: 'Trainer', type: 'select', options: faculty.map((f) => ({ value: f.id, label: f.full_name })), required: true, half: true }]),
           { name: 'mode', label: 'Mode', type: 'select', options: ['classroom', 'online'], required: true, half: true }, { name: 'room', label: 'Room or online link', required: true, half: true }, { name: 'date', label: 'Date', type: 'date', min: today(), required: true, half: true },
-          { name: 'start', label: 'Start', type: 'time', required: true, half: true }, { name: 'end', label: 'End', type: 'time', required: true, half: true }]}
+          { name: 'start', label: 'Start', type: 'time', required: true, half: true, options: startOpts, help: dayHelp }, { name: 'end', label: 'End', type: 'time', required: true, half: true, options: endOpts }]}
         onSubmit={async (f) => {
           if (f.date < today()) throw new Error('Pick today or a later date');
           if (new Date(f.date).getDay() === 0) throw new Error('No sessions on Sundays');
-          if (!await confirm({ title: 'Schedule this session?', text: `${f.title} · ${f.date} ${timeRange(f.start, f.end)} · ${bn(Number(f.batch_id))}`, ok: 'Schedule' })) return;
-          await createSession({ ...f, faculty_id: role === 'faculty' ? user.id : f.faculty_id }); notify('Session scheduled'); setForm(null);
+          if (!await timingOk(f, 'Schedule this session?', `${f.title} · ${f.date} ${timeRange(f.start, f.end)} · ${bn(Number(f.batch_id))}`, 'Schedule')) return;
+          await conflicts.handle(async ({ patch, override }) => { await createSession({ ...f, faculty_id: role === 'faculty' ? user.id : f.faculty_id, ...patch, ...(override ? { conflict_override: override } : {}) }); notify('Session scheduled'); setForm(null); });
         }} />
+      {conflicts.dialog}
     </Box>
   );
 }

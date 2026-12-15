@@ -8,46 +8,45 @@ import { CountUp, MPaper, ease, hoverLift, rise, stagger, useTween } from './mot
 import { COLORS } from '../theme/theme';
 
 export const PALETTE = [
-  { color: '#6C47FF', bg: '#F3F0FF' }, { color: '#10B981', bg: '#ECFDF5' }, { color: '#F97316', bg: '#FFF1E6' }, { color: '#EC4899', bg: '#FCE7F3' },
-  { color: '#14B8A6', bg: '#E6FBF8' }, { color: '#F59E0B', bg: '#FEF3C7' },
+  { color: '#4F46E5', bg: '#EEF2FF' }, { color: '#10B981', bg: '#ECFDF5' }, { color: '#F97316', bg: '#FFF1E6' }, { color: '#EC4899', bg: '#FCE7F3' },
+  { color: '#14B8A6', bg: '#E6FBF8' }, { color: '#F43F5E', bg: '#FFE4E6' },
 ];
 
 /* Page accents: each page gets its own colour (picked from its title), so the app isn't one colour. */
 export const ACCENTS = [
-  { c: '#6C47FF', c2: '#A855F7', soft: 'linear-gradient(110deg,#F3F0FF 0%,#E9E1FF 50%,#D9CCFF 100%)' },
+  { c: '#4F46E5', c2: '#818CF8', soft: 'linear-gradient(110deg,#EEF2FF 0%,#E9E1FF 50%,#D9CCFF 100%)' },
   { c: '#10B981', c2: '#14B8A6', soft: 'linear-gradient(110deg,#ECFDF5 0%,#D1FAE5 50%,#A7F3D0 100%)' },
-  { c: '#F97316', c2: '#F59E0B', soft: 'linear-gradient(110deg,#FFF7ED 0%,#FFEDD5 50%,#FED7AA 100%)' },
+  { c: '#F97316', c2: '#F43F5E', soft: 'linear-gradient(110deg,#F8FAFF 0%,#FFEDD5 50%,#FED7AA 100%)' },
   { c: '#EC4899', c2: '#F43F5E', soft: 'linear-gradient(110deg,#FDF2F8 0%,#FCE7F3 50%,#FBCFE8 100%)' },
   { c: '#14B8A6', c2: '#06B6D4', soft: 'linear-gradient(110deg,#F0FDFA 0%,#CCFBF1 50%,#99F6E4 100%)' },
-  { c: '#F59E0B', c2: '#EAB308', soft: 'linear-gradient(110deg,#FFFBEB 0%,#FEF3C7 50%,#FDE68A 100%)' },
+  { c: '#F43F5E', c2: '#EAB308', soft: 'linear-gradient(110deg,#FFFBEB 0%,#FFE4E6 50%,#FECDD3 100%)' },
 ];
 export const accentFor = (key = '') => ACCENTS[[...String(key)].reduce((a, ch) => (a * 31 + ch.charCodeAt(0)) >>> 0, 7) % ACCENTS.length];
 
 /* Title row with an icon tile on the left and a quote banner with an illustration on the right. */
-export function PageHeader({ icon, title, subtitle, quote, art = 'books', actions }) {
+export function PageHeader({ icon, title, subtitle, quote, art = 'books', actions, greeting = false }) {
   const a = accentFor(title);
   return (
     <Box component={motion.div} initial="hidden" animate="show" variants={stagger} sx={{ display: 'flex', alignItems: 'center', gap: { xs: 1.5, md: 2 }, mb: { xs: 2, md: 2.5 }, flexWrap: { xs: 'wrap', lg: 'nowrap' } }}>
       {icon && (
-        <Box component={motion.div} variants={{ hidden: { opacity: 0, scale: 0.6, rotate: -12 }, show: { opacity: 1, scale: 1, rotate: 0, transition: { type: 'spring', stiffness: 260, damping: 16 } } }} sx={{
+        <Box component={motion.div} variants={rise} sx={{
             /* Basic 3D tile: lighter top, slightly darker bottom edge and a small raised base; no hover effect */
-            width: { xs: 46, md: 52 }, height: { xs: 46, md: 52 }, borderRadius: 2.5, color: '#fff', display: 'grid', placeItems: 'center', flexShrink: 0, mb: '4px',
-            background: `linear-gradient(180deg, ${a.c2} 0%, ${a.c} 100%)`,
-            boxShadow: `inset 0 1px 0 rgba(255,255,255,.4), inset 0 -3px 0 rgba(0,0,0,.15), 0 4px 0 color-mix(in srgb, ${a.c} 65%, #000), 0 8px 14px rgba(0,0,0,.12)`,
-            '& svg': { fontSize: 28, filter: 'drop-shadow(0 1px 1px rgba(0,0,0,.25))' },
+            width: { xs: 42, md: 46 }, height: { xs: 42, md: 46 }, borderRadius: 2, color: '#fff', display: 'grid', placeItems: 'center', flexShrink: 0,
+            background: a.c,
+            '& svg': { fontSize: 24 },
           }}>{icon}</Box>
       )}
-      <Box component={motion.div} variants={rise} sx={{ flexGrow: 1, minWidth: 220 }}>
-        <Typography variant="h4" sx={{ fontSize: { xs: 21, sm: 24, md: 27 }, lineHeight: 1.2 }}>{title}</Typography>
+      <Box component={motion.div} variants={rise} sx={{ flexGrow: 1, minWidth: 220, minHeight: { xs: 42, md: 46 }, display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
+        <Typography variant="h4" sx={{ fontSize: { xs: 21, sm: 24, md: 27 }, lineHeight: 1.2, ...(greeting ? { color: (t) => (t.palette.mode === 'dark' ? '#FFFFFF' : COLORS.greeting) } : {}) }}>{title}</Typography>
         {subtitle && <Typography variant="body2" color="text.secondary" sx={{ mt: 0.25, lineHeight: 1.45 }}>{subtitle}</Typography>}
       </Box>
       {actions && <Box component={motion.div} variants={rise} sx={{ display: 'flex', gap: 1, flexWrap: 'wrap', flexShrink: 0 }}>{actions}</Box>}
       {quote && (
         <MPaper variants={{ hidden: { opacity: 0, x: 40 }, show: { opacity: 1, x: 0, transition: { duration: 0.6, ease } } }} className="gradient-move shine" sx={{ display: { xs: 'none', xl: 'flex' }, alignItems: 'center', gap: 1.5, width: 430, height: 96, px: 2.5, flexShrink: 0, border: 'none', overflow: 'hidden', position: 'relative',
-          background: a.soft }}>
+          background: (t) => (t.palette.mode === 'dark' ? `linear-gradient(135deg, color-mix(in srgb, ${a.c} 34%, #15133A) 0%, color-mix(in srgb, ${a.c} 16%, #15133A) 100%)` : a.soft) }}>
           <Box className="float" sx={{ alignSelf: 'flex-end', display: 'flex' }}><Art name={art} height={86} /></Box>
-          <Typography sx={{ fontWeight: 600, fontSize: 16, color: '#1F2337', lineHeight: 1.35 }}>“{quote}”</Typography>
-          <Box sx={{ position: 'absolute', right: -40, top: -50, width: 150, height: 150, borderRadius: '50%', bgcolor: 'rgba(255,255,255,.2)' }} />
+          <Typography sx={{ fontWeight: 600, fontSize: 16, color: (t) => (t.palette.mode === 'dark' ? '#FFFFFF' : t.palette.text.primary), lineHeight: 1.35 }}>“{quote}”</Typography>
+          <Box sx={{ position: 'absolute', right: -40, top: -50, width: 150, height: 150, borderRadius: '50%', bgcolor: (t) => (t.palette.mode === 'dark' ? 'rgba(255,255,255,.06)' : 'rgba(255,255,255,.2)') }} />
         </MPaper>
       )}
     </Box>
@@ -68,13 +67,13 @@ export function StatGrid({ items }) {
       {items.map((s, i) => {
         const p = PALETTE[i % PALETTE.length];
         return (
-          <MPaper key={s.label} variants={rise} {...hoverLift} className="spotlight" onMouseMove={spot} sx={{ p: { xs: 1.5, md: 2 }, display: 'flex', alignItems: 'center', gap: { xs: 1.25, md: 1.6 }, minWidth: 0, cursor: 'default', position: 'relative', overflow: 'hidden',
+          <MPaper key={s.label} variants={rise} {...hoverLift} className="spotlight" onMouseMove={spot} sx={{ p: { xs: 2, md: 2.75 }, minHeight: { md: 104 }, display: 'flex', alignItems: 'center', gap: { xs: 1.5, md: 2 }, minWidth: 0, cursor: 'default', position: 'relative', overflow: 'hidden',
             '&:hover .stat-icon': { transform: 'scale(1.12) rotate(-8deg)' }, '&::before': { content: '""', position: 'absolute', left: 0, top: 0, bottom: 0, width: 3, bgcolor: s.color || p.color, transform: 'scaleY(0)', transition: 'transform .3s', transformOrigin: 'bottom' }, '&:hover::before': { transform: 'scaleY(1)' } }}>
-            <Box className="stat-icon" sx={{ transition: 'transform .35s cubic-bezier(.22,1,.36,1)', width: { xs: 40, md: 48 }, height: { xs: 40, md: 48 }, '& svg': { fontSize: { xs: 20, md: 24 } }, borderRadius: '50%', bgcolor: s.color || p.color, color: '#fff', display: 'grid', placeItems: 'center', flexShrink: 0, boxShadow: `0 8px 16px ${(s.color || p.color)}40` }}>{s.icon}</Box>
+            <Box className="stat-icon" sx={{ transition: 'transform .35s cubic-bezier(.22,1,.36,1)', width: { xs: 46, md: 56 }, height: { xs: 46, md: 56 }, '& svg': { fontSize: { xs: 23, md: 28 } }, borderRadius: '50%', bgcolor: s.color || p.color, color: '#fff', display: 'grid', placeItems: 'center', flexShrink: 0, boxShadow: `0 8px 16px ${(s.color || p.color)}40` }}>{s.icon}</Box>
             <Box sx={{ flexGrow: 1, minWidth: 0 }}>
-              <Typography variant="body2" color="text.secondary" fontWeight={500} title={s.label} sx={{ fontSize: { xs: 12.5, md: 14 }, lineHeight: 1.3, whiteSpace: { xs: 'normal', md: 'nowrap' }, overflow: 'hidden', textOverflow: 'ellipsis', display: { xs: '-webkit-box', md: 'block' }, WebkitLineClamp: 2, WebkitBoxOrient: 'vertical' }}>{s.label}</Typography>
+              <Typography variant="body2" color="text.secondary" fontWeight={500} title={s.label} sx={{ fontSize: { xs: 13, md: 15 }, lineHeight: 1.3, whiteSpace: { xs: 'normal', md: 'nowrap' }, overflow: 'hidden', textOverflow: 'ellipsis', display: { xs: '-webkit-box', md: 'block' }, WebkitLineClamp: 2, WebkitBoxOrient: 'vertical' }}>{s.label}</Typography>
               <Box display="flex" alignItems="center" justifyContent="space-between" gap={1}>
-                <Typography variant="h5" fontWeight={600} noWrap sx={{ fontSize: { xs: 19, md: 22 }, lineHeight: 1.25 }}>{typeof s.value === 'string' || typeof s.value === 'number' ? <CountUp value={s.value} /> : s.value}</Typography>
+                <Typography variant="h5" fontWeight={600} noWrap sx={{ fontSize: { xs: 21, md: 26 }, lineHeight: 1.25 }}>{typeof s.value === 'string' || typeof s.value === 'number' ? <CountUp value={s.value} /> : s.value}</Typography>
                 {s.trend && <Chip label={s.trend} size="small" sx={{ height: 22, fontSize: 11, fontWeight: 600, bgcolor: p.bg, color: p.color }} />}
               </Box>
               {s.sub && <Typography variant="caption" color="text.secondary" noWrap display="block">{s.sub}</Typography>}
@@ -89,7 +88,7 @@ export function StatGrid({ items }) {
 export function Section({ title, icon, action, children, sx }) {
   return (
     <MPaper initial={{ opacity: 0, y: 18 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, margin: '-30px' }} transition={{ duration: 0.45, ease }}
-      sx={{ p: { xs: 1.75, md: 2.25 }, height: '100%', minWidth: 0, '&:hover': { boxShadow: '0 12px 30px rgba(31,35,55,.08)' }, ...sx }}>
+      sx={{ p: { xs: 1.75, md: 2.25 }, height: '100%', minWidth: 0, '&:hover': { boxShadow: '0 12px 30px rgba(30,27,75,.08)' }, ...sx }}>
       {(title || action) && (
         <Box display="flex" alignItems="center" justifyContent="space-between" gap={1} mb={1.5} flexWrap="wrap">
           <Box display="flex" alignItems="center" gap={1} sx={{ '& svg': { color: COLORS.primary } }}>{icon}<Typography variant="h6" sx={{ fontSize: { xs: 15.5, md: 16.5 }, lineHeight: 1.3 }}>{title}</Typography></Box>
@@ -123,10 +122,10 @@ export function Empty({ text = 'Nothing here yet.', art = 'books' }) {
 
 export function Meter({ value, max = 100, color, label }) {
   const pct = max ? Math.min(100, Math.round((value / max) * 100)) : 0;
-  const c = color || (pct >= 95 ? '#EF4444' : pct >= 85 ? '#F5A623' : COLORS.primary);
+  const c = color || (pct >= 95 ? '#EF4444' : pct >= 85 ? '#F43F5E' : COLORS.primary);
   return (
     <Box display="flex" alignItems="center" gap={1.2} minWidth={140}>
-      <LinearProgress variant="determinate" value={pct} sx={{ flex: 1, height: 8, borderRadius: 4, bgcolor: '#E5EAF2', '& .MuiLinearProgress-bar': { bgcolor: c, borderRadius: 4 } }} />
+      <LinearProgress variant="determinate" value={pct} sx={{ flex: 1, height: 8, borderRadius: 4, bgcolor: (t) => (t.palette.mode === 'dark' ? 'rgba(255,255,255,.10)' : '#E5EAF2'), '& .MuiLinearProgress-bar': { bgcolor: c, borderRadius: 4 } }} />
       <Typography variant="caption" fontWeight={600} sx={{ minWidth: 34 }}>{label ?? `${pct}%`}</Typography>
     </Box>
   );
@@ -136,7 +135,7 @@ export function Meter({ value, max = 100, color, label }) {
 export function Ring({ value, size = 140, color = COLORS.primary, label }) {
   const v = useTween(Number(value) || 0, 1.2);
   return (
-    <Box sx={{ width: size, height: size, borderRadius: '50%', mx: 'auto', display: 'grid', placeItems: 'center', background: `conic-gradient(${color} ${v * 3.6}deg, #E5EAF2 0)`, filter: `drop-shadow(0 6px 14px ${color}33)` }}>
+    <Box sx={{ width: size, height: size, borderRadius: '50%', mx: 'auto', display: 'grid', placeItems: 'center', background: (t) => `conic-gradient(${color} ${v * 3.6}deg, ${t.palette.mode === 'dark' ? 'rgba(255,255,255,.10)' : '#E5EAF2'} 0)`, filter: `drop-shadow(0 6px 14px ${color}33)` }}>
       <Box sx={{ width: size - 26, height: size - 26, borderRadius: '50%', bgcolor: 'background.paper', display: 'grid', placeItems: 'center', textAlign: 'center' }}>
         <Box><Typography variant="h4" fontWeight={600} lineHeight={1}>{Math.round(v)}%</Typography>{label && <Typography variant="caption" color="text.secondary">{label}</Typography>}</Box>
       </Box>
@@ -151,7 +150,7 @@ export function CourseBanner({ course, height = 120 }) {
     <Box className="zoom-media" sx={{ height }}><Box component="img" src={course.image} alt="" sx={{ width: '100%', height, objectFit: 'cover', display: 'block' }} /></Box>
   ) : (
     <Box className="zoom-media shine" sx={{ height, display: 'grid', placeItems: 'center', color: '#fff', fontSize: 30, fontWeight: 700, letterSpacing: 1,
-      background: `linear-gradient(135deg, ${courseColor(course)} 0%, ${courseColor(course)}CC 55%, #1F2337 140%)`, position: 'relative', overflow: 'hidden' }}>
+      background: `linear-gradient(135deg, ${courseColor(course)} 0%, ${courseColor(course)}CC 55%, #1E1B4B 140%)`, position: 'relative', overflow: 'hidden' }}>
       <Box className="zoom-target" sx={{ position: 'absolute', inset: 0, backgroundImage: 'radial-gradient(rgba(255,255,255,.15) 1px, transparent 1px)', backgroundSize: '14px 14px' }} />
       <span style={{ position: 'relative' }}>{(course.code || '').split('-').pop()}</span>
     </Box>

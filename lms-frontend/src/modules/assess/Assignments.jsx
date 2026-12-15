@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useTabParam } from '../../ui/useTabParam';
 import { Box, Button, Chip, Dialog, DialogContent, DialogTitle, Grid2 as Grid, Paper, Tab, Tabs, TextField, Typography } from '@mui/material';
 import AssignmentIcon from '@mui/icons-material/Assignment';
 import AddIcon from '@mui/icons-material/Add';
@@ -70,7 +71,7 @@ export function AssignmentsStaff() {
 export function AssignmentsStudent() {
   useStore();
   const { user } = useAuth();
-  const [tab, setTab] = useState('all');
+  const [tab, setTab] = useTabParam('all');
   const [sub, setSub] = useState(null);
   const now = new Date();
   const list = rows('assignments').filter((a) => a.status === 'published' && a.batch_ids.includes(user.batch_id)).map((a) => {
@@ -94,7 +95,7 @@ export function AssignmentsStudent() {
           <Paper sx={{ p: 1 }}>
             {shown.length ? shown.map((a) => (
               <Box key={a.id} display="flex" alignItems="center" gap={2} p={1.5} borderBottom="1px solid" borderColor="divider" flexWrap="wrap">
-                <Box sx={{ width: 52, height: 52, borderRadius: 2, bgcolor: '#F3F0FF', color: '#6C47FF', display: 'grid', placeItems: 'center' }}><AssignmentIcon /></Box>
+                <Box sx={{ width: 52, height: 52, borderRadius: 2, bgcolor: (t) => (t.palette.mode === 'dark' ? 'rgba(79,70,229,.14)' : '#EEF2FF'), color: '#4F46E5', display: 'grid', placeItems: 'center' }}><AssignmentIcon /></Box>
                 <Box flexGrow={1} minWidth={220}><Typography fontWeight={600}>{a.title}</Typography><Typography variant="body2" color="text.secondary">{a.description}</Typography>
                   <Typography variant="caption" color="text.secondary">{find('courses', a.course_id)?.title} · due {a.due_at} · {MODE[a.mode]}{a.mine?.marks != null ? ` · ${a.mine.marks}/${a.max_marks}${a.mine.feedback ? ` — "${a.mine.feedback}"` : ''}` : ''}</Typography></Box>
                 <StatusChip status={a.state} />

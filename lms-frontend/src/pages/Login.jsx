@@ -19,6 +19,7 @@ import { ease } from '../ui/motion';
 import ParticlesBg from '../ui/ParticlesBg';
 import { snack } from '../ui/snackbar';
 import { isEmail } from '../ui/validation';
+import { COLORS } from '../theme/theme';
 
 /* Demo accounts: the same emails as database/seed_users_pgsql.php */
 const DEMO = [['student', 'student@agnes.edu'], ['faculty', 'faculty@agnes.edu'], ['hod', 'hod@agnes.edu'], ['college_admin', 'collegeadmin@agnes.edu'], ['super_admin', 'superadmin@agnes.com']];
@@ -50,7 +51,7 @@ export default function Login() {
       if (college && u.user_type !== 'super_admin' && u.college_id !== college.id) { await logout(); throw new Error(`This account does not belong to ${college.name}. Use your own college's portal link.`); }
       if (code && !college) { await logout(); throw new Error('Unknown college portal link. Check the link with your college.'); }
       if (remember) localStorage.setItem('agnes-remember-email', em); else localStorage.removeItem('agnes-remember-email');
-      snack({ type: 'success', title: `Welcome, ${u.full_name}`, message: 'You are signed in.' });
+      snack({ type: 'success', greeting: true, title: `Welcome, ${u.full_name}`, message: 'You are signed in.' });
       navigate(ROLE_HOME[u.user_type], { replace: true });
     } catch (e) {
       setError(e.message || 'Sign-in failed');
@@ -67,23 +68,23 @@ export default function Login() {
   return (
     <Box sx={{ minHeight: '100vh', position: 'relative', overflow: 'hidden', color: '#fff',
       /* Wide screens: light page behind the card. Phones: the photo fills the page under a violet tint. */
-      bgcolor: { xs: '#2E1C78', lg: '#F4F2FF' },
-      backgroundImage: { xs: 'linear-gradient(rgba(46,28,120,.82), rgba(26,16,64,.9)), url(/images/graduates-caps-bg.jpg)', lg: 'none' },
+      bgcolor: { xs: '#1E1B4B', lg: '#F8FAFF' },
+      backgroundImage: { xs: 'linear-gradient(rgba(30,27,75,.82), rgba(19,17,58,.9)), url(/images/graduates-caps-bg.jpg)', lg: 'none' },
       backgroundSize: 'cover', backgroundPosition: 'center 60%' }}>
       {/* Photo of graduates throwing their caps, filling the right side behind the whole card */}
       <Box aria-hidden sx={{ display: { xs: 'none', lg: 'block' }, position: 'absolute', top: 0, bottom: 0, left: '38%', right: 0,
-        backgroundImage: 'linear-gradient(rgba(46,28,120,.10), rgba(46,28,120,.28)), url(/images/graduates-caps-bg.jpg)',
+        backgroundImage: 'linear-gradient(rgba(30,27,75,.10), rgba(30,27,75,.28)), url(/images/graduates-caps-bg.jpg)',
         backgroundSize: 'cover', backgroundPosition: '18% center', backgroundRepeat: 'no-repeat' }} />
       {/* Violet brand panel with particles; a large oval masked out of it gives the curved right edge */}
       <Box aria-hidden sx={{ display: { xs: 'none', lg: 'block' }, position: 'absolute', inset: 0,
-        background: 'radial-gradient(ellipse at 15% 10%, rgba(139,92,246,.5), transparent 55%), linear-gradient(160deg, #5B3BE0 0%, #3A23A0 50%, #1F1350 100%)',
+        background: 'radial-gradient(ellipse at 15% 10%, rgba(129,140,248,.5), transparent 55%), linear-gradient(160deg, #4338CA 0%, #312E81 50%, #13113A 100%)',
         WebkitMaskImage: 'radial-gradient(45vw 75vh at 85vw 50%, transparent 99.7%, #000 100%)',
         maskImage: 'radial-gradient(45vw 75vh at 85vw 50%, transparent 99.7%, #000 100%)' }}>
         <ParticlesBg />
       </Box>
       {/* Glowing violet ring along the curve */}
       <Box aria-hidden sx={{ display: { xs: 'none', lg: 'block' }, position: 'absolute', pointerEvents: 'none', left: '40vw', width: '90vw', top: '-25vh', height: '150vh', borderRadius: '50%',
-        border: '8px solid rgba(139,92,246,.6)', boxShadow: 'inset 24px 0 36px rgba(31,19,80,.35)' }} />
+        border: '8px solid rgba(129,140,248,.6)', boxShadow: 'inset 24px 0 36px rgba(19,17,58,.35)' }} />
       {/* Phones: particles over the tinted photo */}
       <Box aria-hidden sx={{ display: { xs: 'block', lg: 'none' }, position: 'absolute', inset: 0 }}><ParticlesBg /></Box>
 
@@ -101,7 +102,7 @@ export default function Login() {
           <Typography sx={{ fontSize: 16, opacity: 0.82, mt: 2, maxWidth: 480, lineHeight: 1.6 }}>One platform for courses, CRT training, proctored exams, attendance, certificates and placement readiness.</Typography>
           <Box mt={3} display="flex" flexDirection="column" gap={1.25}>
             {POINTS.map((p) => (
-              <Box key={p} display="flex" alignItems="center" gap={1.25}><CheckCircleOutlineIcon sx={{ fontSize: 20, color: '#C4B5FD' }} /><Typography sx={{ fontSize: 15, opacity: 0.92 }}>{p}</Typography></Box>
+              <Box key={p} display="flex" alignItems="center" gap={1.25}><CheckCircleOutlineIcon sx={{ fontSize: 20, color: '#A5B4FC' }} /><Typography sx={{ fontSize: 15, opacity: 0.92 }}>{p}</Typography></Box>
             ))}
           </Box>
         </Box>
@@ -110,16 +111,16 @@ export default function Login() {
         <Box sx={{ position: 'relative', width: '100%', maxWidth: { xs: 440, sm: 470 }, mx: { xs: 'auto', lg: 0 }, justifySelf: { lg: 'end' }, minWidth: 0 }}>
         <Box component={motion.div} initial={{ opacity: 0, x: 30 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.5, ease }}
           sx={{ position: 'relative', overflow: 'hidden', bgcolor: '#fff', color: 'text.primary', borderRadius: { xs: 3.5, sm: 4 }, px: { xs: 2.25, sm: 5 }, py: { xs: 3, sm: 4 }, width: '100%',
-            border: '1px solid #ECE8FF',
-            boxShadow: '0 2px 6px rgba(46,28,120,.06), 0 24px 60px rgba(46,28,120,.16)' }}>
+            border: '1px solid #E0E7FF',
+            boxShadow: '0 2px 6px rgba(30,27,75,.06), 0 24px 60px rgba(30,27,75,.16)' }}>
           {/* Header: graduation cap between two thin lines, then a centred welcome */}
           <Box aria-hidden sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 2, mb: 1.5 }}>
-            <Box sx={{ flex: 1, maxWidth: 110, height: 2, borderRadius: 1, background: 'linear-gradient(90deg, transparent, #8B5CF6)' }} />
-            <Box sx={{ width: 56, height: 56, borderRadius: '50%', display: 'grid', placeItems: 'center', bgcolor: '#6C47FF', color: '#fff', boxShadow: '0 10px 22px rgba(108,71,255,.35)' }}><SchoolIcon sx={{ fontSize: 30 }} /></Box>
-            <Box sx={{ flex: 1, maxWidth: 110, height: 2, borderRadius: 1, background: 'linear-gradient(90deg, #8B5CF6, transparent)' }} />
+            <Box sx={{ flex: 1, maxWidth: 110, height: 2, borderRadius: 1, background: 'linear-gradient(90deg, transparent, #818CF8)' }} />
+            <Box sx={{ width: 56, height: 56, borderRadius: '50%', display: 'grid', placeItems: 'center', bgcolor: '#4F46E5', color: '#fff', boxShadow: '0 10px 22px rgba(79,70,229,.35)' }}><SchoolIcon sx={{ fontSize: 30 }} /></Box>
+            <Box sx={{ flex: 1, maxWidth: 110, height: 2, borderRadius: 1, background: 'linear-gradient(90deg, #818CF8, transparent)' }} />
           </Box>
-          <Typography sx={{ display: { xs: 'block', lg: 'none' }, textAlign: 'center', fontSize: 14, fontWeight: 600, color: '#6C47FF', mb: 0.5 }}>Agnes CRT & LMS</Typography>
-          <Typography sx={{ fontSize: { xs: 23, sm: 26 }, fontWeight: 700, color: '#1F2337', lineHeight: 1.25, textAlign: 'center' }}>Welcome back!</Typography>
+          <Typography sx={{ display: { xs: 'block', lg: 'none' }, textAlign: 'center', fontSize: 14, fontWeight: 600, color: '#4F46E5', mb: 0.5 }}>Agnes CRT & LMS</Typography>
+          <Typography sx={{ fontSize: { xs: 23, sm: 26 }, fontWeight: 700, color: COLORS.greeting, lineHeight: 1.25, textAlign: 'center' }}>Welcome back!</Typography>
           <Typography sx={{ fontSize: 14.5, color: 'text.secondary', mt: 0.5, mb: { xs: 2.5, sm: 3 }, textAlign: 'center' }}>Sign in to continue to your LMS account.</Typography>
 
           <Box component="form" noValidate onSubmit={(e) => { e.preventDefault(); signIn(); }} display="flex" flexDirection="column" gap={2.25}>
@@ -142,7 +143,7 @@ export default function Login() {
               <Link component="button" type="button" onClick={forgot} underline="hover" sx={{ fontSize: 13.5 }}>Forgot password?</Link>
             </Box>
 
-            <Button ref={signInRef} type="submit" variant="contained" disabled={busy} sx={{ minHeight: 48, borderRadius: 2.5, fontSize: 15.5, boxShadow: '0 10px 22px rgba(108,71,255,.35)', '&:hover': { boxShadow: '0 14px 28px rgba(108,71,255,.45)' } }}>
+            <Button ref={signInRef} type="submit" variant="contained" disabled={busy} sx={{ minHeight: 48, borderRadius: 2.5, fontSize: 15.5, boxShadow: '0 10px 22px rgba(79,70,229,.35)', '&:hover': { boxShadow: '0 14px 28px rgba(79,70,229,.45)' } }}>
               {busy ? <CircularProgress size={22} sx={{ color: '#fff' }} /> : 'Sign in'}
             </Button>
           </Box>

@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useTabParam } from '../../ui/useTabParam';
 import { useNavigate, useParams } from 'react-router-dom';
 import { Alert, Box, Button, Checkbox, Chip, FormControlLabel, Grid2 as Grid, IconButton, LinearProgress, Paper, Radio, RadioGroup, Tab, Tabs, TextField, Typography } from '@mui/material';
 import QuizIcon from '@mui/icons-material/Quiz';
@@ -17,7 +18,6 @@ import { Empty, PageHeader, Section, StatGrid, StatusChip } from '../../ui/kit';
 import useStore from '../../ui/useStore';
 import { confirm } from '../../ui/feedback';
 import { find, rows } from '../../demo/db';
-import { confetti } from '../../ui/confetti';
 import { assessmentsForStudent, autosave, extraAttempts, myAttempts, paperForStudent, startAttempt, submitAttempt } from '../../demo/lms';
 import { useAuth } from '../../auth/AuthContext';
 import { dateTime12, time12 } from '../../ui/time';
@@ -34,7 +34,7 @@ export function ExamCenter() {
   useStore();
   const navigate = useNavigate();
   const { user } = useAuth();
-  const [tab, setTab] = useState('upcoming');
+  const [tab, setTab] = useTabParam('upcoming');
   const now = new Date();
   const list = assessmentsForStudent(user).map((a) => {
     const used = myAttempts(a.id, user.id).filter((t) => t.status !== 'in_progress').length;
@@ -52,7 +52,7 @@ export function ExamCenter() {
 
   const begin = async (a) => {
     const warn = (rows('college_settings')[0] || {}).tab_switch_warnings ?? 3;
-    const r = await Swal.fire({ title: `Start ${a.title}?`, icon: 'info', showCancelButton: true, confirmButtonText: 'Start exam', confirmButtonColor: '#6C47FF', reverseButtons: true,
+    const r = await Swal.fire({ title: `Start ${a.title}?`, icon: 'info', showCancelButton: true, confirmButtonText: 'Start exam', confirmButtonColor: '#4F46E5', reverseButtons: true,
       html: `<div style="text-align:left;line-height:1.7"><b>${a.duration} minutes</b>, ${a.question_ids.length} questions. The timer does not pause.<br/>Answers save automatically.<br/><b>Do not switch tabs.</b> You get ${warn} warnings; the next switch submits your exam.<br/>Attempt ${a.used + 1} of ${a.attempts_allowed}.</div>` });
     if (r.isConfirmed) navigate(`/exams/${a.id}/take`);
   };
@@ -132,7 +132,6 @@ export function ExamRunner() {
       await Swal.fire({ icon: 'error', title: 'Not submitted yet', text: `${e.message} Your answers are still here; press Submit again.`, confirmButtonText: 'OK' });
       return;
     }
-    if (reason === 'manual') confetti();
     await Swal.fire({ icon: reason === 'manual' ? 'success' : 'warning', title: { manual: 'Exam submitted', time: 'Time is up', tab: 'Exam submitted automatically' }[reason],
       text: { manual: 'Your answers are saved.', time: 'Your answers were submitted when the timer ran out.', tab: `You switched away from the exam more than ${maxWarn} times.` }[reason] + ' Results appear once your college releases them.', confirmButtonText: 'Go to exams' });
     navigate('/exams', { replace: true });
@@ -203,7 +202,7 @@ export function ExamRunner() {
             <Typography variant="h6" my={1.5}>{q.prompt}</Typography>
             {['mcq', 'truefalse'].includes(q.question_type) && (
               <RadioGroup value={answers[q.id]?.[0] ?? ''} onChange={(e) => setAns([Number(e.target.value)])}>
-                {q.options.map((o, i) => <FormControlLabel key={i} value={i} control={<Radio />} label={o} sx={{ border: '1px solid', borderColor: answers[q.id]?.[0] === i ? 'primary.main' : 'divider', borderRadius: 2, mx: 0, mb: 1, pr: 2, bgcolor: answers[q.id]?.[0] === i ? '#F3F0FF' : 'transparent' }} />)}
+                {q.options.map((o, i) => <FormControlLabel key={i} value={i} control={<Radio />} label={o} sx={{ border: '1px solid', borderColor: answers[q.id]?.[0] === i ? 'primary.main' : 'divider', borderRadius: 2, mx: 0, mb: 1, pr: 2, bgcolor: answers[q.id]?.[0] === i ? '#EEF2FF' : 'transparent' }} />)}
               </RadioGroup>
             )}
             {q.question_type === 'multi' && q.options.map((o, i) => {

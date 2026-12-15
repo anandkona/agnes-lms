@@ -80,7 +80,7 @@ export function Reports() {
           <TextField select size="small" label="Batch" value={batch} onChange={(e) => setBatch(e.target.value)} sx={{ minWidth: 160 }}><MenuItem value="">All</MenuItem>{rows('batches').map((b) => <MenuItem key={b.id} value={b.id}>{b.name}</MenuItem>)}</TextField>
         </Paper>
       )}
-      <Section title={report.chartLabel} sx={{ mb: 2.5 }}><Box height={260}><ResponsiveContainer><BarChart data={report.chart}><CartesianGrid strokeDasharray="3 3" stroke="#E5EAF2" /><XAxis dataKey="x" tick={{ fontSize: 11 }} /><YAxis tick={{ fontSize: 11 }} /><Tooltip /><Bar dataKey="v" name={report.chartLabel} fill="#6C47FF" radius={[6, 6, 0, 0]} /></BarChart></ResponsiveContainer></Box></Section>
+      <Section title={report.chartLabel} sx={{ mb: 2.5 }}><Box height={260}><ResponsiveContainer><BarChart data={report.chart}><CartesianGrid strokeDasharray="3 3" stroke="#E5EAF2" /><XAxis dataKey="x" tick={{ fontSize: 11 }} /><YAxis tick={{ fontSize: 11 }} /><Tooltip /><Bar dataKey="v" name={report.chartLabel} fill="#4F46E5" radius={[6, 6, 0, 0]} /></BarChart></ResponsiveContainer></Box></Section>
       <DataTable rows={report.rows} columns={report.columns} exportName={`report_${type}`} />
     </Box>
   );

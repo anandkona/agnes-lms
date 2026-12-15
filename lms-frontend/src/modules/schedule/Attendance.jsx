@@ -1,4 +1,5 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { Alert, Box, Button, Grid2 as Grid, IconButton, MenuItem, Paper, Tab, Tabs, TextField, ToggleButton, ToggleButtonGroup, Typography } from '@mui/material';
 import EventAvailableIcon from '@mui/icons-material/EventAvailable';
 import ChevronLeftIcon from '@mui/icons-material/ChevronLeft';
@@ -26,8 +27,8 @@ const STATES = ['present', 'absent', 'late', 'leave'];
 const STATE_STYLE = {
   present: { label: 'Present', short: 'P', color: '#16A34A', bg: '#DCFCE7' },
   absent: { label: 'Absent', short: 'A', color: '#DC2626', bg: '#FEE2E2' },
-  late: { label: 'Late', short: 'L', color: '#D97706', bg: '#FEF3C7' },
-  leave: { label: 'Leave', short: 'LV', color: '#2563EB', bg: '#DBEAFE' },
+  late: { label: 'Late', short: 'L', color: '#E11D48', bg: '#FFE4E6' },
+  leave: { label: 'Leave', short: 'LV', color: '#4F46E5', bg: '#E0E7FF' },
 };
 function FacultyAttendance() {
   useStore();
@@ -106,7 +107,7 @@ function FacultyAttendance() {
                 </Box>
                 {saved.length > 0 && <Alert severity="success" sx={{ mb: 1.5 }}>Attendance is saved. To change a mark, the student raises a correction request and the College Admin approves it.</Alert>}
                 {!students.length ? <Typography color="text.secondary">No active students in this batch.</Typography> : (
-                  <Box sx={{ border: '1px solid', borderColor: 'divider', borderRadius: 3, overflow: 'hidden', boxShadow: '0 4px 18px rgba(31,35,55,.08)' }}>
+                  <Box sx={{ border: '1px solid', borderColor: 'divider', borderRadius: 3, overflow: 'hidden', boxShadow: '0 4px 18px rgba(30,27,75,.08)' }}>
                     <Box component="table" sx={{ width: '100%', borderCollapse: 'collapse' }}>
                       <thead>
                         <Box component="tr" sx={{ bgcolor: 'action.hover', '& th': { ...cellSx, fontSize: 13, fontWeight: 600 } }}>
@@ -167,7 +168,10 @@ function AttendanceAdmin() {
   const { role, user } = useAuth();
   const write = can(role, 'attendance.mark', 'write');
   const approve = role === 'college_admin';
+  const [qs] = useSearchParams();
   const [tab, setTab] = useState(write ? 'mark' : 'overview');
+  const want = qs.get('tab');
+  useEffect(() => { if (want && (want !== 'mark' || write)) setTab(want); }, [want, write]);
   let sessions = rows('sessions').filter((s) => s.date <= today());
   if (role === 'faculty') sessions = sessions.filter((s) => s.faculty_id === user.id);
   sessions.sort((a, b) => (b.date + b.start).localeCompare(a.date + a.start));
@@ -294,17 +298,17 @@ export function AttendanceStudent() {
               {Array.from({ length: first }, (_, i) => <Box key={`e${i}`} />)}
               {Array.from({ length: daysIn }, (_, i) => {
                 const ds = `${month.getFullYear()}-${String(month.getMonth() + 1).padStart(2, '0')}-${String(i + 1).padStart(2, '0')}`, st = byDate[ds];
-                const bg = { present: '#6C47FF', late: '#F5A623', leave: '#22B573', absent: '#EF4444' }[st];
-                return <Box key={ds} sx={{ py: 0.8, borderRadius: '50%', fontSize: 13, fontWeight: ds === today() ? 700 : 500, bgcolor: bg || (holidays.has(ds) ? '#ECFDF5' : 'transparent'), color: bg ? '#fff' : 'text.primary', outline: ds === today() ? '2px solid #6C47FF' : 'none' }}>{i + 1}</Box>;
+                const bg = { present: '#4F46E5', late: '#F43F5E', leave: '#22B573', absent: '#EF4444' }[st];
+                return <Box key={ds} sx={{ py: 0.8, borderRadius: '50%', fontSize: 13, fontWeight: ds === today() ? 700 : 500, bgcolor: bg || (holidays.has(ds) ? '#ECFDF5' : 'transparent'), color: bg ? '#fff' : 'text.primary', outline: ds === today() ? '2px solid #4F46E5' : 'none' }}>{i + 1}</Box>;
               })}
             </Box>
-            <Box display="flex" gap={2} justifyContent="center" mt={2} flexWrap="wrap">{[['Present', '#6C47FF'], ['Late', '#F5A623'], ['Leave', '#22B573'], ['Absent', '#EF4444']].map(([l, c]) => <Box key={l} display="flex" alignItems="center" gap={0.5}><Box sx={{ width: 10, height: 10, borderRadius: '50%', bgcolor: c }} /><Typography variant="caption">{l}</Typography></Box>)}</Box>
+            <Box display="flex" gap={2} justifyContent="center" mt={2} flexWrap="wrap">{[['Present', '#4F46E5'], ['Late', '#F43F5E'], ['Leave', '#22B573'], ['Absent', '#EF4444']].map(([l, c]) => <Box key={l} display="flex" alignItems="center" gap={0.5}><Box sx={{ width: 10, height: 10, borderRadius: '50%', bgcolor: c }} /><Typography variant="caption">{l}</Typography></Box>)}</Box>
           </Section>
         </Grid>
-        <Grid size={{ xs: 12, md: 3 }}><Section title="Overall"><Ring value={pct} label={pct >= 75 ? 'Excellent' : 'Needs attention'} color={pct >= 75 ? '#6C47FF' : '#EF4444'} /></Section></Grid>
+        <Grid size={{ xs: 12, md: 3 }}><Section title="Overall"><Ring value={pct} label={pct >= 75 ? 'Excellent' : 'Needs attention'} color={pct >= 75 ? '#4F46E5' : '#EF4444'} /></Section></Grid>
         <Grid size={{ xs: 12, md: 4 }}>
           <Section title="Subject-wise attendance">
-            {bySubject.map(({ c, pct: p }, i) => <Box key={c.id} mb={1.5}><Typography variant="body2">{c.title}</Typography><Meter value={p} color={['#6C47FF', '#7357E8', '#22B573', '#F5A623'][i % 4]} /></Box>)}
+            {bySubject.map(({ c, pct: p }, i) => <Box key={c.id} mb={1.5}><Typography variant="body2">{c.title}</Typography><Meter value={p} color={['#4F46E5', '#818CF8', '#22B573', '#F43F5E'][i % 4]} /></Box>)}
           </Section>
         </Grid>
       </Grid>

@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { useTabParam } from '../../ui/useTabParam';
 import { IframeModal } from '../../ui/IframeViewer';
 import PublicIcon from '@mui/icons-material/Public';
 import { useParams } from 'react-router-dom';
@@ -31,7 +32,7 @@ export function CertificateView({ cert }) {
   const t = find('certificate_templates', cert.template_id) || db().certificate_templates[0];
   const college = db().colleges.find((c) => c.id === cert.college_id);
   return (
-    <Box id="certificate-print" sx={{ position: 'relative', aspectRatio: '1.414', bgcolor: '#FFFDF6', border: `3px solid ${t.border}`, boxShadow: `inset 0 0 0 8px #fff, inset 0 0 0 10px ${t.border}`, p: { xs: 3, md: 5 }, textAlign: 'center', overflow: 'hidden', color: '#1E1538' }}>
+    <Box id="certificate-print" sx={{ position: 'relative', aspectRatio: '1.414', bgcolor: '#FFFDF6', border: `3px solid ${t.border}`, boxShadow: `inset 0 0 0 8px #fff, inset 0 0 0 10px ${t.border}`, p: { xs: 3, md: 5 }, textAlign: 'center', overflow: 'hidden', color: '#1E1B4B' }}>
       <Box sx={{ position: 'absolute', top: 0, left: 0, width: 140, height: 140, background: `linear-gradient(135deg, ${t.accent} 50%, transparent 50%)` }} />
       <Box sx={{ position: 'absolute', bottom: 0, right: 0, width: 140, height: 140, background: `linear-gradient(315deg, ${t.accent} 50%, transparent 50%)` }} />
       <Typography sx={{ fontSize: 13, letterSpacing: 2, fontWeight: 600 }}>{college?.name?.toUpperCase()}</Typography>
@@ -43,9 +44,9 @@ export function CertificateView({ cert }) {
       <Typography sx={{ fontSize: { xs: 18, md: 22 }, fontWeight: 700, mt: 0.5 }}>{cert.title}</Typography>
       <Typography sx={{ fontSize: 13, mt: 0.5 }}>on {new Date(cert.issued_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}</Typography>
       <Box display="flex" justifyContent="space-between" alignItems="flex-end" mt={3} px={{ md: 4 }}>
-        <Box textAlign="center"><Typography sx={{ borderTop: '1px solid #1E1538', px: 2, pt: 0.5, fontSize: 12 }}>{t.signatory_1}</Typography></Box>
+        <Box textAlign="center"><Typography sx={{ borderTop: '1px solid #1E1B4B', px: 2, pt: 0.5, fontSize: 12 }}>{t.signatory_1}</Typography></Box>
         <Box textAlign="center">{qr && <img src={qr} alt="Verification QR code" width={86} height={86} />}<Typography sx={{ fontSize: 10 }}>{cert.number}</Typography></Box>
-        <Box textAlign="center"><Typography sx={{ borderTop: '1px solid #1E1538', px: 2, pt: 0.5, fontSize: 12 }}>{t.signatory_2}</Typography></Box>
+        <Box textAlign="center"><Typography sx={{ borderTop: '1px solid #1E1B4B', px: 2, pt: 0.5, fontSize: 12 }}>{t.signatory_2}</Typography></Box>
       </Box>
       {cert.status === 'revoked' && <Box sx={{ position: 'absolute', inset: 0, display: 'grid', placeItems: 'center', bgcolor: 'rgba(255,255,255,.7)' }}><Typography variant="h3" color="error" sx={{ transform: 'rotate(-20deg)' }}>REVOKED</Typography></Box>}
     </Box>
@@ -70,7 +71,7 @@ export function CertificateDialog({ cert, onClose }) {
       PaperProps={{ sx: { borderRadius: 4, overflow: 'hidden' } }}>
       {cert && <>
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, px: { xs: 2, md: 3 }, py: 1.5, borderBottom: '1px solid', borderColor: 'divider', flexWrap: 'wrap' }}>
-          <Box sx={{ width: 36, height: 36, borderRadius: 2, display: 'grid', placeItems: 'center', bgcolor: 'rgba(108,71,255,.1)', color: 'primary.main' }}><WorkspacePremiumIcon fontSize="small" /></Box>
+          <Box sx={{ width: 36, height: 36, borderRadius: 2, display: 'grid', placeItems: 'center', bgcolor: 'rgba(79,70,229,.1)', color: 'primary.main' }}><WorkspacePremiumIcon fontSize="small" /></Box>
           <Box flexGrow={1} minWidth={0}>
             <Typography fontWeight={600} noWrap>{cert.title}</Typography>
             <Typography fontSize={12.5} color="text.secondary" noWrap>{cert.number} · {userName(cert.student_id)} · issued {cert.issued_at}</Typography>
@@ -80,8 +81,8 @@ export function CertificateDialog({ cert, onClose }) {
           <Button size="small" variant="contained" startIcon={<PrintIcon />} onClick={() => printCert(box)}>Print / PDF</Button>
           <Tooltip title="Close"><IconButton onClick={onClose} aria-label="Close preview"><CloseIcon /></IconButton></Tooltip>
         </Box>
-        <Box sx={{ p: { xs: 1.5, md: 3 }, bgcolor: '#F4F3F8' }}>
-          <Box ref={setBox} sx={{ boxShadow: '0 18px 40px rgba(30,21,56,.18)' }}><CertificateView cert={cert} /></Box>
+        <Box sx={{ p: { xs: 1.5, md: 3 }, bgcolor: '#F8FAFF' }}>
+          <Box ref={setBox} sx={{ boxShadow: '0 18px 40px rgba(30,27,75,.18)' }}><CertificateView cert={cert} /></Box>
           <Typography variant="caption" color="text.secondary" display="block" mt={1.25} textAlign="center">Anyone can check it at {verifyUrl(cert.number)} or by scanning the QR code.</Typography>
         </Box>
       </>}
@@ -102,7 +103,7 @@ function PublicPageButton({ number, size }) {
 export function MyCertificates() {
   useStore();
   const { user } = useAuth();
-  const [tab, setTab] = useState('all');
+  const [tab, setTab] = useTabParam('all');
   const list = rows('certificates').filter((c) => c.student_id === user.id);
   const [sel, setSel] = useState(list[0]?.id);
   const [big, setBig] = useState(null);

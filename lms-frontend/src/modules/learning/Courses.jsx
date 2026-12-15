@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useTabParam } from '../../ui/useTabParam';
 import { useNavigate } from 'react-router-dom';
 import { Box, Button, Chip, Grid2 as Grid, LinearProgress, Paper, Tab, Tabs, TextField, Typography } from '@mui/material';
 import MenuBookIcon from '@mui/icons-material/MenuBook';
@@ -27,7 +28,7 @@ export default function Courses() {
   const { user, role } = useAuth();
   const base = { college_admin: '/admin', hod: '/hod', faculty: '/faculty', student: '' }[role] ?? '';
   const write = can(role, 'courses.manage', 'write');
-  const [tab, setTab] = useState('all');
+  const [tab, setTab] = useTabParam('all');
   const [q, setQ] = useState('');
   const [form, setForm] = useState(null);
 
@@ -48,7 +49,7 @@ export default function Courses() {
       <PageHeader icon={<MenuBookIcon />} title={role === 'student' ? 'My Courses' : role === 'faculty' ? 'My Courses' : 'Courses & Curriculum'}
         subtitle={role === 'student' ? 'Access your enrolled courses and track progress' : 'Courses → subjects → modules → chapters → lessons, with versions and prerequisites'}
         quote="Learn today, lead tomorrow." art="books"
-        actions={write && role !== 'faculty' && <Button variant="contained" startIcon={<AddIcon />} onClick={() => setForm({ status: 'draft', track: 'Programming', color: '#6C47FF' })}>New course</Button>} />
+        actions={write && role !== 'faculty' && <Button variant="contained" startIcon={<AddIcon />} onClick={() => setForm({ status: 'draft', track: 'Programming', color: '#4F46E5' })}>New course</Button>} />
       <Grid container spacing={2}>
         <Grid size={{ xs: 12, lg: role === 'student' ? 9 : 12 }}>
           <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: '1fr minmax(240px, 380px) 1fr' }, alignItems: 'center', gap: 2, mb: 2 }}>
@@ -94,7 +95,7 @@ export default function Courses() {
                 return (
                   <Box key={c.id} display="flex" gap={1.25} alignItems="flex-start">
                     <Box display="flex" flexDirection="column" alignItems="center" sx={{ pt: 0.25 }}>
-                      <Box sx={{ width: 24, height: 24, borderRadius: '50%', display: 'grid', placeItems: 'center', fontSize: 12, fontWeight: 700, color: '#fff', bgcolor: done ? '#22B573' : lk ? '#94A3B8' : '#6C47FF' }}>{done ? <CheckCircleIcon sx={{ fontSize: 16 }} /> : lk ? <LockOutlinedIcon sx={{ fontSize: 14 }} /> : i + 1}</Box>
+                      <Box sx={{ width: 24, height: 24, borderRadius: '50%', display: 'grid', placeItems: 'center', fontSize: 12, fontWeight: 700, color: '#fff', bgcolor: done ? '#22B573' : lk ? '#94A3B8' : '#4F46E5' }}>{done ? <CheckCircleIcon sx={{ fontSize: 16 }} /> : lk ? <LockOutlinedIcon sx={{ fontSize: 14 }} /> : i + 1}</Box>
                       {i < all.length - 1 && <Box sx={{ width: 2, height: 22, bgcolor: 'divider' }} />}
                     </Box>
                     <Box minWidth={0} pb={1}>
@@ -107,7 +108,7 @@ export default function Courses() {
             </Section>
             <Section title="Course progress">
               <Ring value={overall} label="Overall progress" />
-              {[['Completed', '#22B573', 'completed'], ['In progress', '#6C47FF', 'ongoing'], ['Not started', '#CBD5E1', 'upcoming']].map(([l, c, k]) => (
+              {[['Completed', '#22B573', 'completed'], ['In progress', '#4F46E5', 'ongoing'], ['Not started', '#CBD5E1', 'upcoming']].map(([l, c, k]) => (
                 <Box key={k} display="flex" justifyContent="space-between" mt={1.5}><Box display="flex" alignItems="center" gap={1}><Box sx={{ width: 10, height: 10, borderRadius: '50%', bgcolor: c }} /><Typography variant="body2">{l}</Typography></Box><Typography variant="body2" fontWeight={600}>{enriched.filter((x) => x.state === k).length}</Typography></Box>
               ))}
             </Section>
@@ -125,7 +126,7 @@ export default function Courses() {
         onSubmit={async (f) => {
           if (rows('courses').some((c) => c.code.toUpperCase() === f.code.toUpperCase())) throw new Error('A course with this code already exists');
           if (!await confirm({ title: `Create ${f.title}?`, text: 'It starts as a draft. Add content in the builder, then publish.', ok: 'Create' })) return;
-          const c = await save('courses', { description: f.description || '', objectives: f.objectives || '', duration_hours: Number(f.duration_hours) || 0, completion: Number(f.completion) || 100, outcomes: f.outcomes || [], title: f.title, code: f.code.toUpperCase(), track: f.track, department: f.department, faculty_id: Number(f.faculty_id), prerequisites: f.prerequisites || [], image: '', color: '#6C47FF', status: 'draft', version: 1, subjects: [{ name: f.title, modules: [] }] });
+          const c = await save('courses', { description: f.description || '', objectives: f.objectives || '', duration_hours: Number(f.duration_hours) || 0, completion: Number(f.completion) || 100, outcomes: f.outcomes || [], title: f.title, code: f.code.toUpperCase(), track: f.track, department: f.department, faculty_id: Number(f.faculty_id), prerequisites: f.prerequisites || [], image: '', color: '#4F46E5', status: 'draft', version: 1, subjects: [{ name: f.title, modules: [] }] });
           (f.batches || []).forEach((b) => db().batch_courses.push({ id: db().batch_courses.length + 1, college_id: c.college_id, batch_id: b, course_id: c.id }));
           persist();
           notify('Course created'); setForm(null); navigate(`${base}/courses/${c.id}`);

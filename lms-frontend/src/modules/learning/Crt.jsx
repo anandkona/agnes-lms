@@ -55,10 +55,10 @@ function TrackCard({ t, courses, batches, write, onEdit }) {
   const names = t.batch_ids.map((b) => batches.find((x) => x.id === b)?.name).filter(Boolean);
   const notSet = <Typography component="span" variant="body2" color="text.disabled">Not set</Typography>;
   return (
-    <Paper sx={{ p: 0, height: '100%', display: 'flex', flexDirection: 'column', overflow: 'hidden', transition: 'box-shadow .2s, transform .2s', '&:hover': { boxShadow: '0 14px 32px rgba(30,21,56,.10)', transform: 'translateY(-2px)' } }}>
+    <Paper sx={{ p: 0, height: '100%', display: 'flex', flexDirection: 'column', overflow: 'hidden', transition: 'box-shadow .2s, transform .2s', '&:hover': { boxShadow: '0 14px 32px rgba(30,27,75,.10)', transform: 'translateY(-2px)' } }}>
       <Box sx={{ height: 4, bgcolor: 'primary.main' }} />
       <Box sx={{ p: 2.25, pb: 1.5, display: 'flex', gap: 1.5, alignItems: 'flex-start' }}>
-        <Box sx={{ width: 44, height: 44, borderRadius: 2, bgcolor: '#F3F0FF', color: 'primary.main', display: 'grid', placeItems: 'center', flexShrink: 0 }}>{ICON[t.name] || ICON_FALLBACK}</Box>
+        <Box sx={{ width: 44, height: 44, borderRadius: 2, bgcolor: (t) => (t.palette.mode === 'dark' ? 'rgba(79,70,229,.14)' : '#EEF2FF'), color: 'primary.main', display: 'grid', placeItems: 'center', flexShrink: 0 }}>{ICON[t.name] || ICON_FALLBACK}</Box>
         <Box flexGrow={1} minWidth={0}>
           <Typography fontWeight={600} fontSize={16} lineHeight={1.3}>{t.name}</Typography>
           <Typography variant="body2" color="text.secondary" sx={{ mt: 0.25, display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{t.description}</Typography>
@@ -194,7 +194,7 @@ export function CrtTraining() {
               const p = prog(t);
               return (
                 <Box key={t.id} display="flex" alignItems="center" gap={1.5} py={1.1} borderBottom="1px solid" borderColor="divider">
-                  <Box sx={{ width: 40, height: 40, borderRadius: 2, bgcolor: '#F3F0FF', color: '#6C47FF', display: 'grid', placeItems: 'center', flexShrink: 0 }}>{ICON[t.name] || ICON_FALLBACK}</Box>
+                  <Box sx={{ width: 40, height: 40, borderRadius: 2, bgcolor: (t) => (t.palette.mode === 'dark' ? 'rgba(79,70,229,.14)' : '#EEF2FF'), color: '#4F46E5', display: 'grid', placeItems: 'center', flexShrink: 0 }}>{ICON[t.name] || ICON_FALLBACK}</Box>
                   <Box flexGrow={1} minWidth={0}><Typography variant="body2" fontWeight={600}>{t.name}</Typography><Typography variant="caption" color="text.secondary" noWrap display="block">{t.description}</Typography>
                     <Box display="flex" alignItems="center" gap={1} mt={0.5}><LinearProgress variant="determinate" value={p} sx={{ flex: 1, height: 5, borderRadius: 3 }} /><Typography variant="caption" fontWeight={600} sx={{ minWidth: 30 }}>{p}%</Typography></Box></Box>
                   <Chip size="small" onClick={() => navigate(`/courses/${t.course_id}`)} label={p === 100 ? 'Completed' : p ? 'In progress' : 'Not started'} color={p === 100 ? 'success' : p ? 'primary' : 'default'} variant={p ? 'filled' : 'outlined'} />
@@ -206,7 +206,7 @@ export function CrtTraining() {
         <Grid size={{ xs: 12, lg: 4 }}>
           <Box display="grid" gap={2.5}>
             <Section title="Current practice session">
-              <Paper sx={{ p: 2.5, border: 'none', background: 'linear-gradient(135deg,#F3F0FF,#EDE7FF)', textAlign: 'center' }}>
+              <Paper sx={{ p: 2.5, border: 'none', background: 'linear-gradient(135deg,#EEF2FF,#E0E7FF)', textAlign: 'center' }}>
                 <Typography variant="h6">{next?.name} Practice Test</Typography>
                 <Typography variant="body2" color="text.secondary" mb={2}>Untimed · instant answers · doesn't affect results</Typography>
                 <Button variant="contained" size="large" onClick={() => setPractice(next)} disabled={!next}>▶ Start practice</Button>

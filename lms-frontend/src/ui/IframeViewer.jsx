@@ -23,7 +23,7 @@ export function toEmbedUrl(url = '') {
 function Frame({ src, srcDoc, title, height }) {
   const [loaded, setLoaded] = useState(false);
   return (
-    <Box sx={{ position: 'relative', height, bgcolor: '#1E1538', borderRadius: 'inherit', overflow: 'hidden' }}>
+    <Box sx={{ position: 'relative', height, bgcolor: '#1E1B4B', borderRadius: 'inherit', overflow: 'hidden' }}>
       {!loaded && <Box className="shimmer" sx={{ position: 'absolute', inset: 0 }} />}
       <motion.iframe
         key={src || srcDoc?.length}
@@ -49,7 +49,7 @@ export function IframeModal({ open, onClose, src, srcDoc, title }) {
     <AnimatePresence>
       {open && (
         <motion.div key="iframe-modal" onClick={onClose} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
-          style={{ position: 'fixed', inset: 0, zIndex: 1400, background: 'rgba(20,12,40,.62)', backdropFilter: 'blur(6px)', display: 'grid', placeItems: 'center', padding: 16 }}>
+          style={{ position: 'fixed', inset: 0, zIndex: 1400, background: 'rgba(19,17,58,.62)', display: 'grid', placeItems: 'center', padding: 16 }}>
           <motion.div role="dialog" aria-modal="true" aria-label={title} onClick={(e) => e.stopPropagation()}
             initial={{ opacity: 0, scale: 0.92, y: 30 }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ opacity: 0, scale: 0.95, y: 20 }}
             transition={{ type: 'spring', stiffness: 260, damping: 26 }}
@@ -76,7 +76,7 @@ export default function IframeViewer({ src, srcDoc, title = 'Viewer', height = 3
     <Box sx={{ position: 'relative', '&:hover .pop': { opacity: 1, transform: 'translateY(0)' } }}>
       <Frame src={embed} srcDoc={srcDoc} title={title} height={height} />
       <Tooltip title="Pop out">
-        <IconButton className="pop" onClick={() => setFull(true)} sx={{ position: 'absolute', top: 10, right: 10, bgcolor: 'rgba(30,21,56,.75)', color: '#fff', opacity: 0, transform: 'translateY(-6px)', transition: 'all .25s', '&:hover': { bgcolor: '#6C47FF' } }}>
+        <IconButton className="pop" onClick={() => setFull(true)} sx={{ position: 'absolute', top: 10, right: 10, bgcolor: 'rgba(30,27,75,.75)', color: '#fff', opacity: 0, transform: 'translateY(-6px)', transition: 'all .25s', '&:hover': { bgcolor: '#4F46E5' } }}>
           <OpenInFullIcon fontSize="small" />
         </IconButton>
       </Tooltip>

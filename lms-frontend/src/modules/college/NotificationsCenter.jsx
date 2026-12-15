@@ -20,7 +20,7 @@ import { dismissNotification, markAllRead, markRead, markUnread, myNotifications
 import { useAuth } from '../../auth/AuthContext';
 
 const TYPES = {
-  announcement: { label: 'Announcement', plural: 'Announcements', icon: <CampaignOutlinedIcon />, c: '#6C47FF', bg: '#F3F0FF' },
+  announcement: { label: 'Announcement', plural: 'Announcements', icon: <CampaignOutlinedIcon />, c: '#4F46E5', bg: '#EEF2FF' },
   reminder: { label: 'Reminder', plural: 'Reminders', icon: <AlarmOutlinedIcon />, c: '#F97316', bg: '#FFF1E6' },
   system: { label: 'System', plural: 'System', icon: <InfoOutlinedIcon />, c: '#14B8A6', bg: '#E6FBF8' },
 };
@@ -76,14 +76,14 @@ export default function NotificationsCenter() {
       <Paper sx={{ p: { xs: 1.5, md: 2 } }}>
         {/* Filters + search */}
         <Box display="flex" alignItems="center" gap={1} flexWrap="wrap" mb={1.5}>
-          <Box role="tablist" aria-label="Filter notifications" sx={{ display: 'flex', gap: 0.5, flexWrap: 'wrap', p: 0.5, borderRadius: 3, bgcolor: '#F4F3F8' }}>
+          <Box role="tablist" aria-label="Filter notifications" sx={{ display: 'flex', gap: 0.5, flexWrap: 'wrap', p: 0.5, borderRadius: 3, bgcolor: (t) => (t.palette.mode === 'dark' ? 'rgba(255,255,255,.05)' : '#F8FAFF') }}>
             {filters.map(([k, label, count]) => {
               const on = filter === k;
               return (
                 <Box key={k} component="button" type="button" role="tab" aria-selected={on} onClick={() => setFilter(k)}
                   sx={{ all: 'unset', cursor: 'pointer', position: 'relative', px: 1.5, py: 0.6, borderRadius: 2.5, fontSize: 13.5, color: on ? '#fff' : 'text.secondary', fontWeight: on ? 500 : 400, display: 'flex', alignItems: 'center', gap: 0.75,
-                    '&:hover': { color: on ? '#fff' : 'text.primary' }, '&:focus-visible': { outline: '2px solid #6C47FF' } }}>
-                  {on && <motion.span layoutId="notif-filter" transition={{ type: 'spring', stiffness: 420, damping: 34 }} style={{ position: 'absolute', inset: 0, borderRadius: 10, background: '#6C47FF' }} />}
+                    '&:hover': { color: on ? '#fff' : 'text.primary' }, '&:focus-visible': { outline: '2px solid #4F46E5' } }}>
+                  {on && <motion.span layoutId="notif-filter" transition={{ type: 'spring', stiffness: 420, damping: 34 }} style={{ position: 'absolute', inset: 0, borderRadius: 10, background: '#4F46E5' }} />}
                   <span style={{ position: 'relative' }}>{label}</span>
                   <Box component="span" sx={{ position: 'relative', minWidth: 20, px: 0.6, borderRadius: 99, fontSize: 11.5, lineHeight: '18px', textAlign: 'center', bgcolor: on ? 'rgba(255,255,255,.25)' : '#fff', color: on ? '#fff' : 'text.secondary' }}>{count}</Box>
                 </Box>
@@ -107,7 +107,7 @@ export default function NotificationsCenter() {
                     onClick={() => fresh && markRead(n.id)}
                     sx={{ position: 'relative', display: 'flex', alignItems: 'flex-start', gap: 1.5, p: 1.5, mb: 0.75, borderRadius: 2.5, cursor: fresh ? 'pointer' : 'default', overflow: 'hidden',
                       bgcolor: fresh ? t.bg : 'transparent', border: '1px solid', borderColor: fresh ? 'transparent' : '#EEF0F5', transition: 'background-color .25s, box-shadow .2s, transform .2s',
-                      '&:hover': { boxShadow: '0 8px 22px rgba(31,35,55,.08)', transform: 'translateY(-1px)', bgcolor: fresh ? t.bg : '#FAFAFD' },
+                      '&:hover': { boxShadow: '0 8px 22px rgba(30,27,75,.08)', transform: 'translateY(-1px)', bgcolor: fresh ? t.bg : '#FAFAFD' },
                       '&:hover .n-actions': { opacity: 1 },
                       '&::before': fresh ? { content: '""', position: 'absolute', left: 0, top: 10, bottom: 10, width: 3, borderRadius: 3, bgcolor: t.c } : {} }}>
                     <Box sx={{ width: 40, height: 40, borderRadius: 2.5, flexShrink: 0, display: 'grid', placeItems: 'center', color: t.c, bgcolor: fresh ? '#fff' : t.bg, '& svg': { fontSize: 21 } }}>{t.icon}</Box>

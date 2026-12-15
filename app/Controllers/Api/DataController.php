@@ -8,6 +8,8 @@ use App\Core\Database;
 use App\Core\QuotaGuard;
 use App\Core\Request;
 use App\Core\Response;
+use App\Services\ConflictException;
+use App\Services\ConflictService;
 use PDO;
 use RuntimeException;
 
@@ -175,6 +177,8 @@ final class DataController
                     }
                 }
             });
+        } catch (ConflictException $e) { // a booking clashes: nothing was saved; the app shows the details
+            Response::json(['ok' => false, 'error' => $e->getMessage(), 'conflicts' => $e->conflicts], 409);
         } catch (RuntimeException $e) {
             Response::error($e->getMessage(), 403);
         }
@@ -673,12 +677,81 @@ final class DataController
             $row['ip'] = $ip;
         }
 
+        if ($app === 'sessions' || $app === 'assessments') {
+            $this->checkSchedule($app, $t, $row, $existing, $me, $id, $ip);
+        }
+
         $this->queue[$t][] = [$id, $row, (bool)$existing];
         $this->existing[$t][$id] ??= $row + ['id' => $id]; // a second copy of the same row in this request updates it
 
         if (!in_array($app, self::NO_AUDIT, true)) {
             $this->auditQueue[] = [$cid ?? ($row['college_id'] ?? null), $me['id'], $me['full_name'], $existing ? "$app.update" : "$app.create", $t, $id, "$t#$id", $ip];
         }
+    }
+
+    /* ---------------------------------------------------------------- scheduling conflicts */
+
+    /** a value as comparable text (JSON lists are decoded first so "[1, 2]" equals "[1,2]") */
+    private function norm(mixed $v): string
+    {
+        if (is_string($v) && ($v[0] ?? '') === '[') {
+            $v = json_decode($v, true) ?? $v;
+        }
+        return is_array($v) ? json_encode(array_values($v)) : (string)$v;
+    }
+
+    /**
+     * Authoritative clash check for class/CRT sessions and fixed-time exams, run inside the sync transaction.
+     * A per-college advisory lock makes two admins booking at the same moment queue up instead of both passing.
+     * Only a College Admin may override, with a written reason that goes to the audit trail.
+     */
+    private function checkSchedule(string $app, string $t, array $row, ?array $existing, array $me, int $id, string $ip): void
+    {
+        $cid = $me['college_id'];
+        if ($cid === null) {
+            return;
+        }
+        $merged = $row + ($existing ?? []);
+        $skip = $app === 'sessions' ? ['cancelled', 'completed'] : ['draft', 'closed'];
+        if (in_array($merged['status'] ?? null, $skip, true)) {
+            return;
+        }
+        $watch = $app === 'sessions' ? ['date', 'start', 'end', 'faculty_id', 'batch_id', 'room', 'mode', 'status'] : ['start_at', 'end_at', 'duration', 'batch_ids', 'student_ids', 'department_codes', 'status'];
+        if ($existing) { // an update that touches nothing about time or resources is not re-validated (old data is never blocked by this)
+            $changed = false;
+            foreach ($watch as $k) {
+                if (array_key_exists($k, $row) && $this->norm($row[$k]) !== $this->norm($existing[$k] ?? '')) {
+                    $changed = true;
+                }
+            }
+            if (!$changed) {
+                return;
+            }
+        }
+        ConflictService::lock($this->pdo, (int)$cid);
+        if ($app === 'sessions') {
+            $pending = [];
+            foreach ($this->queue['class_sessions'] ?? [] as [$pid, $prow]) {
+                if ($pid !== $id && !in_array($prow['status'] ?? null, ['cancelled'], true)) {
+                    $pending[] = ['id' => $pid, 'title' => $prow['title'] ?? 'Session', 'start' => $prow['start'] ?? '', 'end' => $prow['end'] ?? '', 'faculty_id' => $prow['faculty_id'] ?? null,
+                        'batch_id' => $prow['batch_id'] ?? null, 'room' => $prow['room'] ?? '', 'mode' => $prow['mode'] ?? '', 'date' => $prow['date'] ?? ''];
+                }
+            }
+            $pending = array_values(array_filter($pending, fn($p) => $p['date'] === ($merged['date'] ?? null)));
+            $conflicts = ConflictService::forSession($this->pdo, (int)$cid, $merged, $existing ? $id : null, $pending);
+        } else {
+            $conflicts = ConflictService::forExam($this->pdo, (int)$cid, $merged, $existing ? $id : null);
+        }
+        if (!$conflicts) {
+            return;
+        }
+        $ov = $row['conflict_override'] ?? null;
+        if (is_array($ov) && $me['user_type'] === 'college_admin' && strlen(trim((string)($ov['reason'] ?? ''))) >= 8) {
+            $this->auditQueue[] = [$cid, $me['id'], $me['full_name'], 'conflict.override', $t, $id,
+                "$t#$id · " . implode(',', array_column($conflicts, 'type')) . ' · reason: ' . trim((string)$ov['reason']), $ip];
+            return;
+        }
+        throw new ConflictException($conflicts);
     }
 
     /** loads the rows of one table that this request may change, in one query */

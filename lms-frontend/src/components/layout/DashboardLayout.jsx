@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { startTransition, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { Box, Button, Toolbar, Typography } from '@mui/material';
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
@@ -69,11 +69,11 @@ export default function DashboardLayout({ children, onLogout, portal }) {
   const [search, setSearch] = useState('');
   // Remembered across pages and visits
   const [collapsed, setCollapsed] = useState(() => localStorage.getItem(KEY) === '1');
-  const toggle = () => setCollapsed((c) => { localStorage.setItem(KEY, c ? '0' : '1'); return !c; });
+  const toggle = () => startTransition(() => setCollapsed((c) => { try { localStorage.setItem(KEY, c ? '0' : '1'); } catch { /* private mode */ } return !c; }));
   const location = useLocation();
 
   return (
-    <Box sx={{ display: 'flex', minHeight: '100vh', bgcolor: 'background.default', overflowX: 'hidden' }}>
+    <Box sx={{ display: 'flex', minHeight: '100dvh', bgcolor: 'background.default', overflowX: 'hidden' }}>
       {/* Thin progress bar that sweeps across the top on every page change */}
       <Box key={location.pathname} className="route-progress" aria-hidden />
       <Sidebar mobileOpen={mobileOpen} onClose={() => setMobileOpen(false)} onLogout={onLogout} portal={portal} collapsed={collapsed} />

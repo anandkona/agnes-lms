@@ -30,7 +30,7 @@ export default function RecentResults() {
                     sx={{
                       height: 22,
                       fontWeight: 600,
-                      bgcolor: r.grade === 'A+' ? '#ECFDF5' : '#F3F0FF',
+                      bgcolor: r.grade === 'A+' ? '#ECFDF5' : '#EEF2FF',
                       color: r.grade === 'A+' ? COLORS.success : COLORS.primary,
                     }}
                   />

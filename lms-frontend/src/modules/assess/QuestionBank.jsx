@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Alert, Box, Button, Checkbox, Chip, Dialog, DialogActions, DialogContent, DialogTitle, FormControlLabel, Grid2 as Grid, IconButton, MenuItem, Radio, TextField, Tooltip, Typography } from '@mui/material';
+import { Alert, Box, Button, Checkbox, Chip, Dialog, DialogActions, DialogContent, DialogTitle, FormControlLabel, Grid2 as Grid, IconButton, Link, MenuItem, Paper, Radio, TextField, Tooltip, Typography } from '@mui/material';
 import LibraryBooksIcon from '@mui/icons-material/LibraryBooks';
 import AddIcon from '@mui/icons-material/Add';
 import AutoAwesomeIcon from '@mui/icons-material/AutoAwesome';
@@ -111,6 +111,18 @@ function parseQuestionsCsv(text) {
   });
 }
 
+/* long question text: first two lines, then "Read more" shows the whole question */
+function ReadMore({ text = '', limit = 140 }) {
+  const [open, setOpen] = useState(false);
+  const long = String(text).length > limit;
+  return (
+    <Box>
+      <Typography variant="body2" fontWeight={500} sx={!open && long ? { display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' } : { whiteSpace: 'pre-wrap' }}>{text}</Typography>
+      {long && <Link component="button" type="button" variant="caption" underline="hover" onClick={(e) => { e.stopPropagation(); setOpen(!open); }} sx={{ fontWeight: 600 }}>{open ? 'Show less' : 'Read more'}</Link>}
+    </Box>
+  );
+}
+
 export default function QuestionBank() {
   useStore();
   const { role } = useAuth();
@@ -121,10 +133,15 @@ export default function QuestionBank() {
   const { user } = useAuth();
   const list = rows('questions').filter((q) => q.visibility !== 'private' || q.created_by === user.id);
   const counts = (t) => list.filter((q) => q.question_type === t).length;
+  /* one subject at a time (chips with counts) instead of every question in one long list */
+  const subjects = [...new Set(list.map((q) => q.subject).filter(Boolean))].sort((a, b) => a.localeCompare(b));
+  const [subject, setSubject] = useState(null);
+  const current = subject && subjects.includes(subject) ? subject : subjects[0];
+  const shown = list.filter((q) => q.subject === current);
 
   return (
     <Box>
-      <PageHeader icon={<LibraryBooksIcon />} title="Question Bank" subtitle="Subject, topic and difficulty · MCQ, multi-select, true/false, fill-in, short/long answer and coding" quote="Great questions build great minds." art="laptop"
+      <PageHeader icon={<LibraryBooksIcon />} title="Question Bank" subtitle="Questions by subject, topic and difficulty" quote="Great questions build great minds." art="laptop"
         actions={write && (<>
           <Button variant="outlined" component="label" startIcon={<UploadFileIcon />}>Import CSV<input hidden type="file" accept=".csv" onChange={async (e) => { const f = e.target.files[0]; e.target.value = ''; if (f) setImp(parseQuestionsCsv(await f.text())); }} /></Button>
           <Button variant="outlined" startIcon={<AutoAwesomeIcon />} onClick={() => setGen(true)}>Generate with AI</Button>
@@ -137,18 +154,41 @@ export default function QuestionBank() {
         { label: 'Coding', value: counts('coding'), icon: <CodeIcon /> },
       ]} />
       {list.some((q) => q.status === 'pending') && <Alert severity="warning" icon={<RuleIcon />} sx={{ mb: 2 }}>{list.filter((q) => q.status === 'pending').length} AI-generated question(s) need faculty approval before they can be used in assessments.</Alert>}
-      <DataTable exportName="question_bank" rows={list}
-        filters={[{ key: 'subject', label: 'Subject', options: [...new Set(list.map((q) => q.subject))] }, { key: 'skill', label: 'Skill', options: SKILLS }, { key: 'difficulty', label: 'Difficulty', options: ['easy', 'medium', 'hard'] }, { key: 'question_type', label: 'Type', options: Object.entries(QTYPES).map(([v, l]) => ({ value: v, label: l })) }, { key: 'status', label: 'Status', options: ['approved', 'pending'] }]}
+      <Paper sx={{ p: 2, mb: 2, display: 'flex', alignItems: 'center', gap: 2, flexWrap: 'wrap' }}>
+        <Box sx={{ width: 40, height: 40, borderRadius: 2, display: 'grid', placeItems: 'center', bgcolor: 'primary.main', color: '#fff', flexShrink: 0 }}><LibraryBooksIcon fontSize="small" /></Box>
+        <Box sx={{ minWidth: 0 }}>
+          <Typography fontWeight={600} lineHeight={1.25}>Subject</Typography>
+          <Typography variant="caption" color="text.secondary">{subjects.length ? `${subjects.length} subjects · ${shown.length} question${shown.length === 1 ? '' : 's'} in ${current}` : 'No questions yet'}</Typography>
+        </Box>
+        {subjects.length > 0 && (
+          <TextField select size="small" value={current || ''} onChange={(e) => setSubject(e.target.value)} sx={{ minWidth: { xs: '100%', sm: 280 }, ml: { sm: 'auto' } }}
+            slotProps={{ select: { MenuProps: { PaperProps: { sx: { maxHeight: 340 } } } } }}>
+            {subjects.map((sub) => {
+              const n = list.filter((q) => q.subject === sub).length; const pend = list.filter((q) => q.subject === sub && q.status === 'pending').length;
+              return (
+                <MenuItem key={sub} value={sub} sx={{ display: 'flex', justifyContent: 'space-between', gap: 2 }}>
+                  <span>{sub}</span>
+                  <Box component="span" sx={{ display: 'flex', gap: 0.75, alignItems: 'center', color: 'text.secondary', fontSize: 13 }}>
+                    {pend ? <Box component="span" sx={{ px: 0.75, borderRadius: 2, bgcolor: '#FFFBEB', color: '#B45309', fontSize: 11.5 }}>{pend} to approve</Box> : null}{n}
+                  </Box>
+                </MenuItem>
+              );
+            })}
+          </TextField>
+        )}
+      </Paper>
+      <DataTable exportName={`question_bank_${current || 'all'}`} rows={shown} title={current ? `${current} questions (${shown.length})` : undefined}
+        filters={[{ key: 'skill', label: 'Skill', options: SKILLS }, { key: 'difficulty', label: 'Difficulty', options: ['easy', 'medium', 'hard'] }, { key: 'question_type', label: 'Type', options: Object.entries(QTYPES).map(([v, l]) => ({ value: v, label: l })) }, { key: 'status', label: 'Status', options: ['approved', 'pending'] }]}
         columns={[
-          { key: 'prompt', label: 'Question', wrap: true, render: (q) => <Box sx={{ maxWidth: 420 }}><Typography variant="body2" fontWeight={500}>{q.prompt}</Typography>{q.source === 'ai' && <Chip size="small" icon={<AutoAwesomeIcon />} label="AI draft" sx={{ mt: 0.5 }} />}</Box> },
-          { key: 'subject', label: 'Subject', render: (q) => <Chip size="small" label={q.subject} color="primary" variant="outlined" /> }, { key: 'topic', label: 'Topic' },
+          { key: 'prompt', label: 'Question', wrap: true, render: (q) => <Box sx={{ maxWidth: 420 }}><ReadMore text={q.prompt} />{q.source === 'ai' && <Chip size="small" icon={<AutoAwesomeIcon />} label="AI draft" sx={{ mt: 0.5 }} />}</Box> },
+          { key: 'topic', label: 'Topic' },
           { key: 'question_type', label: 'Type', value: (q) => QTYPES[q.question_type] },
           { key: 'difficulty', label: 'Difficulty', render: (q) => <Chip size="small" label={q.difficulty} color={{ easy: 'success', medium: 'warning', hard: 'error' }[q.difficulty]} /> },
           { key: 'marks', label: 'Marks' }, { key: 'version', label: 'Ver.', value: (q) => `v${q.version || 1}` }, { key: 'visibility', label: 'Collection', value: (q) => q.visibility || 'shared' }, { key: 'tags', label: 'Tags', value: (q) => (q.tags || []).join(', ') }, { key: 'status', label: 'Status', render: (q) => <StatusChip status={q.status} /> },
         ]}
         actions={write ? (q) => (
           <Box display="flex" justifyContent="flex-end">
-            {q.status === 'pending' && <Tooltip title="Approve"><IconButton size="small" color="success" onClick={async () => { if (await confirm({ title: 'Approve this AI draft?', text: 'Check the question and answer key first. Approved questions can be used in assessments.', ok: 'Approve' })) await run(() => approveQuestion(q.id), 'Approved'); }}><CheckIcon fontSize="small" /></IconButton></Tooltip>}
+            {q.status === 'pending' && <Tooltip title="Approve"><IconButton size="small" sx={{ width: 20, height: 20, p: 0, mr: 0.75, bgcolor: '#16A34A', color: '#fff', '&:hover': { bgcolor: '#15803D' } }} onClick={async () => { if (await confirm({ title: 'Approve this AI draft?', text: 'Check the question and answer key first. Approved questions can be used in assessments.', ok: 'Approve' })) await run(() => approveQuestion(q.id), 'Approved'); }}><CheckIcon sx={{ fontSize: 13 }} /></IconButton></Tooltip>}
             <Tooltip title="Edit"><IconButton size="small" color="primary" onClick={() => setEdit({ ...q, options: [...(q.options || [])], answer: [...(q.answer || [])], test_cases: q.test_cases ? q.test_cases.map((t) => ({ ...t })) : undefined })}><EditIcon fontSize="small" /></IconButton></Tooltip>
             <Tooltip title="Archive"><IconButton size="small" color="error" onClick={async () => { if (await confirm({ title: 'Archive this question?', text: 'Existing assessments keep it; it is hidden from new ones.', ok: 'Archive', danger: true })) await run(() => archive('questions', q.id), 'Archived'); }}><ArchiveIcon fontSize="small" /></IconButton></Tooltip>
           </Box>) : undefined} />

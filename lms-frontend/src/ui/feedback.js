@@ -9,7 +9,7 @@ export const notify = (title, icon = 'success', message) => snack({ title, type:
 export async function confirm({ title, text, ok = 'Confirm', danger = false, icon }) {
   const r = await Swal.fire({
     title, text, icon: icon || (danger ? 'warning' : 'question'), showCancelButton: true, confirmButtonText: ok, cancelButtonText: 'Cancel',
-    confirmButtonColor: danger ? '#DC2626' : '#6C47FF', reverseButtons: true, focusCancel: danger,
+    confirmButtonColor: danger ? '#DC2626' : '#4F46E5', reverseButtons: true, focusCancel: danger,
   });
   return r.isConfirmed;
 }

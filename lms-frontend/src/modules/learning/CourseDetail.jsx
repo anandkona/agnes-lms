@@ -73,13 +73,13 @@ function Discussions({ course }) {
 const esc = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 function readingDoc(l, course) {
   return `<!doctype html><html><head><meta charset="utf-8"><style>
-  body{font-family:Inter,Segoe UI,system-ui,sans-serif;margin:0;color:#1F2337;background:#F7F7FB;font-weight:400}
-  .page{max-width:760px;margin:28px auto;background:#fff;border:1px solid #E5EAF2;border-radius:12px;padding:36px 44px;box-shadow:0 8px 24px rgba(31,35,55,.06);animation:in .5s ease}
+  body{font-family:Inter,Segoe UI,system-ui,sans-serif;margin:0;color:#1E1B4B;background:#F8FAFF;font-weight:400}
+  .page{max-width:760px;margin:28px auto;background:#fff;border:1px solid #E5EAF2;border-radius:12px;padding:36px 44px;box-shadow:0 8px 24px rgba(30,27,75,.06);animation:in .5s ease}
   @keyframes in{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
-  .tag{display:inline-block;background:#F3F0FF;color:#6C47FF;border-radius:99px;padding:4px 12px;font-size:12px;font-weight:600}
+  .tag{display:inline-block;background:#EEF2FF;color:#4F46E5;border-radius:99px;padding:4px 12px;font-size:12px;font-weight:600}
   h1{font-size:24px;font-weight:600;margin:14px 0 4px} .crumb{color:#64748B;font-size:13px}
-  h2{font-size:16px;font-weight:600;margin-top:26px;color:#6C47FF} li{margin:6px 0;line-height:1.6} p{line-height:1.7}
-  .note{background:#FEF3C7;border-radius:8px;padding:12px 14px;font-size:13px;margin-top:24px}
+  h2{font-size:16px;font-weight:600;margin-top:26px;color:#4F46E5} li{margin:6px 0;line-height:1.6} p{line-height:1.7}
+  .note{background:#FFE4E6;border-radius:8px;padding:12px 14px;font-size:13px;margin-top:24px}
   </style></head><body><div class="page">
   <span class="tag">${esc(TYPE_LABEL[l.type])} · ${esc(l.minutes)} min</span>
   <h1>${esc(l.title)}</h1><div class="crumb">${esc(course.title)} › ${esc(l.subject)} › ${esc(l.module)} › ${esc(l.chapter)}</div>
@@ -110,14 +110,14 @@ function Player({ course }) {
             <motion.div key={l.id} initial={{ opacity: 0, scale: 0.98 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.98 }} transition={{ duration: 0.3 }}>
               {(['video', 'link'].includes(l.type) && l.url) ? <IframeViewer src={l.url} title={l.title} height={380} />
                 : ['pdf', 'ppt', 'docx', 'sheet'].includes(l.type) ? <IframeViewer srcDoc={readingDoc(l, course)} title={`${l.title} (${TYPE_LABEL[l.type]})`} height={380} />
-                : l.type === 'image' && l.url ? <Box className="zoom-media" sx={{ height: 380, bgcolor: '#1E1538' }}><Box component="img" src={l.url} alt={l.title} sx={{ width: '100%', height: '100%', objectFit: 'contain' }} /></Box>
+                : l.type === 'image' && l.url ? <Box className="zoom-media" sx={{ height: 380, bgcolor: 'text.primary' }}><Box component="img" src={l.url} alt={l.title} sx={{ width: '100%', height: '100%', objectFit: 'contain' }} /></Box>
                 : (
-                <Box className="gradient-move" sx={{ height: 380, display: 'grid', placeItems: 'center', color: '#fff', background: 'linear-gradient(135deg,#1E1538,#6C47FF,#3B1F7A)', textAlign: 'center', p: 3 }}>
+                <Box className="gradient-move" sx={{ height: 380, display: 'grid', placeItems: 'center', color: '#fff', background: 'linear-gradient(135deg,#1E1B4B,#4F46E5,#3B1F7A)', textAlign: 'center', p: 3 }}>
                   <Box sx={{ '& svg': { fontSize: 64 } }}>
                     <motion.div animate={{ scale: [1, 1.08, 1] }} transition={{ duration: 2.2, repeat: Infinity }} style={{ display: 'inline-block' }}>{TYPE_ICON[l.type]}</motion.div>
                     <Typography variant="h6" mt={1}>{l.title}</Typography>
                     <Typography variant="body2" sx={{ opacity: 0.8 }}>{TYPE_LABEL[l.type]} · {l.minutes} min{l.type === 'live' && ' · opens the live class link'}</Typography>
-                    {l.type === 'live' && <Button variant="contained" sx={{ mt: 2, bgcolor: '#fff', color: '#6C47FF' }} href={l.url} target="_blank" rel="noopener">Join live class</Button>}
+                    {l.type === 'live' && <Button variant="contained" sx={{ mt: 2, bgcolor: 'background.paper', color: '#4F46E5' }} href={l.url} target="_blank" rel="noopener">Join live class</Button>}
                     {l.type === 'video' && <Typography variant="caption" display="block" mt={1} sx={{ opacity: 0.8 }}>Faculty can add a YouTube, Vimeo or Drive link to play this video here.</Typography>}
                   </Box>
                 </Box>

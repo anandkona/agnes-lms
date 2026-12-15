@@ -8,12 +8,13 @@ import PriorityHighRoundedIcon from '@mui/icons-material/PriorityHighRounded';
 import WarningAmberRoundedIcon from '@mui/icons-material/WarningAmberRounded';
 import InfoOutlinedIcon from '@mui/icons-material/InfoOutlined';
 import CloseIcon from '@mui/icons-material/Close';
+import { COLORS } from '../theme/theme';
 
 const TONES = {
   success: { c: '#16A34A', bg: '#ECFDF5', icon: <CheckRoundedIcon />, label: 'Success' },
   error: { c: '#DC2626', bg: '#FEF2F2', icon: <PriorityHighRoundedIcon />, label: 'Error' },
   warning: { c: '#D97706', bg: '#FFFBEB', icon: <WarningAmberRoundedIcon />, label: 'Warning' },
-  info: { c: '#6C47FF', bg: '#F3F0FF', icon: <InfoOutlinedIcon />, label: 'Info' },
+  info: { c: '#4F46E5', bg: '#EEF2FF', icon: <InfoOutlinedIcon />, label: 'Info' },
 };
 TONES.question = TONES.info;
 
@@ -27,7 +28,7 @@ const getItems = () => items;
 
 export function snack(input, type) {
   const o = typeof input === 'string' ? { title: input, type } : { ...input };
-  const item = { id: ++seq, type: TONES[o.type] ? o.type : 'success', title: o.title || '', message: o.message || '', duration: o.duration ?? (o.type === 'error' ? 5000 : 3800) };
+  const item = { id: ++seq, type: TONES[o.type] ? o.type : 'success', greeting: Boolean(o.greeting), title: o.title || '', message: o.message || '', duration: o.duration ?? (o.type === 'error' ? 5000 : 3800) };
   items = [...items, item].slice(-4); // at most 4 on screen
   emit();
   return item.id;
@@ -59,7 +60,7 @@ function Snack({ item }) {
       sx={{
         pointerEvents: 'auto', position: 'relative', overflow: 'hidden', width: { xs: 'calc(100vw - 24px)', sm: 400 }, cursor: 'grab',
         display: 'flex', alignItems: 'center', gap: 1.5, pl: 1.5, pr: 1, py: 1.25, borderRadius: 3,
-        bgcolor: '#fff', border: '1px solid #ECEAF3', boxShadow: '0 16px 40px rgba(31,35,55,.16), 0 2px 6px rgba(31,35,55,.06)',
+        bgcolor: 'background.paper', border: '1px solid', borderColor: 'divider', boxShadow: '0 16px 40px rgba(30,27,75,.16), 0 2px 6px rgba(30,27,75,.06)',
         '&:active': { cursor: 'grabbing' },
       }}>
       <Box sx={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: 4, bgcolor: t.c }} />
@@ -68,7 +69,7 @@ function Snack({ item }) {
         {t.icon}
       </Box>
       <Box flexGrow={1} minWidth={0}>
-        <Typography sx={{ fontSize: 14, fontWeight: 600, color: '#1F2337', lineHeight: 1.35 }}>{item.title}</Typography>
+        <Typography sx={{ fontSize: 14, fontWeight: 600, color: item.greeting ? (t) => (t.palette.mode === 'dark' ? '#FFFFFF' : COLORS.greeting) : 'text.primary', lineHeight: 1.35 }}>{item.title}</Typography>
         {item.message && <Typography sx={{ fontSize: 13, color: 'text.secondary', lineHeight: 1.4, mt: 0.25 }}>{item.message}</Typography>}
       </Box>
       <IconButton size="small" onClick={() => closeSnack(item.id)} aria-label="Dismiss" sx={{ color: 'text.secondary', flexShrink: 0 }}><CloseIcon sx={{ fontSize: 18 }} /></IconButton>

@@ -9,6 +9,7 @@ import { RX, isEmail, isPhone, isUrl } from '../ui/validation';
 import api from '../services/api';
 
 const err = (m) => { throw new Error(m); };
+import { assertNoConflict, examBooking, findConflicts, logConflict, sessionBooking } from './conflicts';
 const me = () => actor();
 export const byId = (table) => Object.fromEntries(rows(table).map((r) => [r.id, r]));
 export const userName = (id) => (db().users.find((u) => u.id === id) || {}).full_name || '—';
@@ -306,18 +307,43 @@ export async function replyDiscussion(id, body) {
    The timetable shows every period in this window; sessions must fit inside it. */
 export function collegeHours() {
   const c = rows('college_settings')[0] || {};
-  return { start: c.day_start || '09:00', end: c.day_end || '16:00', lunchStart: c.lunch_start ?? '12:00', lunchEnd: c.lunch_end ?? '13:00', period: Number(c.period_minutes) || 60 };
+  const breaks = (Array.isArray(c.breaks) ? c.breaks : []).filter((b) => b && RX.time.test(String(b.start)) && Number(b.minutes) > 0)
+    .map((b) => ({ start: b.start, minutes: Number(b.minutes) })).sort((a, b) => a.start.localeCompare(b.start));
+  return { start: c.day_start || '09:00', end: c.day_end || '16:00', lunchStart: c.lunch_start ?? '12:00', lunchEnd: c.lunch_end ?? '13:00', period: Number(c.period_minutes) || 60, breaks };
 }
-/* the periods of a college day: [{ start, end, lunch }] */
-export function collegePeriods() {
-  const h = collegeHours(); const out = []; const hhmm = (m) => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
-  let t = toMin(h.start); const end = toMin(h.end); const ls = h.lunchStart ? toMin(h.lunchStart) : null; const le = h.lunchEnd ? toMin(h.lunchEnd) : null;
-  while (t + 15 <= end && out.length < 30) {
-    if (ls != null && le != null && t >= ls && t < le) { out.push({ start: hhmm(ls), end: hhmm(le), lunch: true }); t = le; continue; }
-    const stop = Math.min(t + h.period, end, ls != null && t < ls ? ls : Infinity);
-    out.push({ start: hhmm(t), end: hhmm(stop) }); t = stop;
+const hhmm = (m) => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
+/* lunch and short breaks as time ranges: [{ start, end, kind: 'lunch' | 'break', minutes }] */
+export function collegeBlocks(h = collegeHours()) {
+  const out = [];
+  if (h.lunchStart && h.lunchEnd) out.push({ start: h.lunchStart, end: h.lunchEnd, kind: 'lunch', minutes: toMin(h.lunchEnd) - toMin(h.lunchStart) });
+  h.breaks.forEach((b) => out.push({ start: b.start, end: hhmm(toMin(b.start) + b.minutes), kind: 'break', minutes: b.minutes }));
+  return out.sort((a, b) => a.start.localeCompare(b.start));
+}
+/* the periods of a college day, with lunch and breaks in between: [{ start, end, lunch?, brk? }] */
+export function collegePeriods(h = collegeHours()) { const blocks = collegeBlocks(h).map((b) => ({ ...b, s: toMin(b.start), e: toMin(b.end) }));
+  const out = []; let t = toMin(h.start); const end = toMin(h.end);
+  while (t < end && out.length < 40) {
+    const inBlock = blocks.find((b) => t >= b.s && t < b.e);
+    if (inBlock) { out.push({ start: inBlock.start, end: inBlock.end, lunch: inBlock.kind === 'lunch', brk: inBlock.kind === 'break' }); t = inBlock.e; continue; }
+    const next = blocks.find((b) => b.s > t);
+    const stop = Math.min(t + h.period, end, next ? next.s : Infinity);
+    if (stop - t >= 10) out.push({ start: hhmm(t), end: hhmm(stop) });
+    t = stop;
   }
   return out;
+}
+/* checks a class time against the college timings:
+   error   → outside the college day (never accepted)
+   warning → runs into lunch or a short break (allowed after the user agrees) */
+export function timingProblem(start, end) {
+  const h = collegeHours();
+  if (!start || !end) return {};
+  if (start < h.start || end > h.end) {
+    return { error: `This class is outside college timings. The college day is ${timeRange(h.start, h.end)}${end > h.end ? `, but this class ends at ${timeRange(end, end).split(' – ')[0]}` : `, but this class starts at ${timeRange(start, start).split(' – ')[0]}`}. Choose a time inside the college day, or ask the College Admin to extend the timings (Institution & Settings → College timings).` };
+  }
+  const hit = collegeBlocks(h).find((b) => start < b.end && b.start < end);
+  if (hit) return { warning: `This class runs into the ${hit.kind === 'lunch' ? 'lunch break' : `${hit.minutes}-minute break`} (${timeRange(hit.start, hit.end)}).` };
+  return {};
 }
 function checkSessionTimes(f) {
   if (!RX.date.test(String(f.date || ''))) err('Pick a valid date');
@@ -337,10 +363,10 @@ export async function createSession(form) {
   if (len(form.room) < 2) err(form.mode === 'online' ? 'Paste the online meeting link' : 'Enter the room');
   if (form.mode === 'online' && !isUrl(form.room)) err('The online link must start with https://');
   await wait();
-  const clash = rows('sessions', { all: true }).find((s) => s.status !== 'cancelled' && s.date === form.date && s.start < form.end && form.start < s.end && (s.batch_id === Number(form.batch_id) || s.faculty_id === Number(form.faculty_id) || (form.room && s.room === form.room)));
-  if (clash) err(`Clash with "${clash.title}" (${timeRange(clash.start, clash.end)}, ${clash.room})`);
+  const { conflict_override: ov, ...clean } = form;
+  assertNoConflict(sessionBooking({ ...clean, id: null }), { override: ov });
   if (form.end <= form.start) err('End time must be after start time');
-  const created = insert('sessions', { ...form, batch_id: Number(form.batch_id), faculty_id: Number(form.faculty_id), course_id: Number(form.course_id), status: 'scheduled' }, 'sessions.create');
+  const created = insert('sessions', { ...clean, ...(ov ? { conflict_override: { reason: String(ov.reason).trim(), by: me().full_name, at: now() } } : {}), batch_id: Number(form.batch_id), faculty_id: Number(form.faculty_id), course_id: Number(form.course_id), status: 'scheduled' }, 'sessions.create');
   notifyUsers({ title: `New class: ${form.title}`, body: `${form.date} · ${timeRange(form.start, form.end)} · ${form.room}`, type: 'session', batch_ids: [form.batch_id] });
   return created;
 }
@@ -413,14 +439,18 @@ export async function saveAssessment(a, id) {
   facultyMay('create_assessments');
   if (!a.batch_ids?.length && !a.student_ids?.length && !a.department_codes?.length) err('Assign at least one department, batch or student');
   if (a.end_at <= a.start_at) err('The window must end after it starts');
-  const data = { ...a, duration: Number(a.duration), attempts_allowed: Number(a.attempts_allowed), negative_marking: Number(a.negative_marking || 0) };
+  const { conflict_override: ov, ...aClean } = a;
+  const prev = id ? find('assessments', id) : null; // drafts are checked when they are scheduled; an already scheduled exam is checked on every change
+  if (prev && prev.status !== 'draft') assertNoConflict(examBooking({ ...prev, ...aClean, id }), { ignoreId: id, override: ov });
+  const data = { ...aClean, duration: Number(a.duration), attempts_allowed: Number(a.attempts_allowed), negative_marking: Number(a.negative_marking || 0) };
   return id ? update('assessments', id, data, 'assessments.update') : insert('assessments', { status: 'draft', results_released: false, ...data }, 'assessments.create');
 }
-export async function advanceAssessment(id) {
+export async function advanceAssessment(id, override = null) {
   await wait();
   const a = find('assessments', id) || err('Assessment not found');
   const i = LIFECYCLE.indexOf(a.status);
   if (i < 0 || i >= LIFECYCLE.length - 1) err('Already closed');
+  if (LIFECYCLE[i + 1] === 'scheduled') assertNoConflict(examBooking(a), { ignoreId: a.id, override: override || undefined });
   const out = update('assessments', id, { status: LIFECYCLE[i + 1] }, `assessments.status.${LIFECYCLE[i + 1]}`);
   if (LIFECYCLE[i + 1] === 'scheduled') notifyUsers({ title: `Exam scheduled: ${a.title}`, body: `Opens ${a.start_at}, closes ${a.end_at}.`, type: 'exam', batch_ids: a.batch_ids || [], student_ids: a.student_ids || [], departments: a.department_codes || [] });
   if (LIFECYCLE[i + 1] === 'published' && i !== LIFECYCLE.indexOf('scheduled')) notifyUsers({ title: `New exam: ${a.title}`, body: `Open from ${a.start_at} to ${a.end_at}.`, type: 'exam', batch_ids: a.batch_ids || [], student_ids: a.student_ids || [], departments: a.department_codes || [] });
@@ -826,6 +856,16 @@ export async function saveCollegeSettings(patch) { await wait();
     if (toMin(b) - toMin(a) > 14 * 60) err('A college day can be at most 14 hours');
     if ((ls || le) && (!RX.time.test(String(ls)) || !RX.time.test(String(le)) || le <= ls || ls < a || le > b)) err('Lunch break must start before it ends and fall inside the college day');
     if (!(Number(pm) >= 30 && Number(pm) <= 180)) err('Period length must be between 30 and 180 minutes');
+    const brs = (patch.breaks || []).map((x) => ({ start: String(x.start || ''), minutes: Number(x.minutes) }));
+    brs.forEach((x, i) => {
+      if (!RX.time.test(x.start)) err(`Break ${i + 1}: choose a start time`);
+      if (!(x.minutes >= 5 && x.minutes <= 30)) err(`Break ${i + 1}: a short break is 5 to 30 minutes`);
+      const xe = hhmm(toMin(x.start) + x.minutes);
+      if (x.start < a || xe > b) err(`Break ${i + 1} (${timeRange(x.start, xe)}) must fall inside the college day`);
+      if (ls && le && x.start < le && ls < xe) err(`Break ${i + 1} (${timeRange(x.start, xe)}) overlaps the lunch break`);
+      brs.forEach((y, j) => { if (j > i) { const ye = hhmm(toMin(y.start) + y.minutes); if (x.start < ye && y.start < xe) err(`Breaks ${i + 1} and ${j + 1} overlap`); } });
+    });
+    patch.breaks = brs.sort((p, q) => p.start.localeCompare(q.start));
     const later = rows('sessions').filter((x) => x.status === 'scheduled' && x.date >= today() && (x.start < a || x.end > b));
     if (later.length) err(`${later.length} upcoming class(es) fall outside these timings (e.g. "${later[0].title}" ${later[0].date} ${timeRange(later[0].start, later[0].end)}). Reschedule them first.`);
   }
@@ -948,15 +988,20 @@ export async function cancelSession(id, reason) {
   const s = find('sessions', id) || err('Session not found');
   if (s.status === 'completed') err('A completed session cannot be cancelled');
   if (len(reason) < 5) err('Give a reason of at least 5 characters');
-  return update('sessions', id, { status: 'cancelled', cancel_reason: reason }, 'sessions.cancel');
+  const had = findConflicts(sessionBooking(s), { ignoreId: s.id }).length > 0;
+  const out = update('sessions', id, { status: 'cancelled', cancel_reason: reason }, 'sessions.cancel');
+  if (had) logConflict('resolved', sessionBooking(out), [{ type: 'cancelled' }]);
+  return out;
 }
 export async function rescheduleSession(id, f) {
   await wait();
   const s = find('sessions', id) || err('Session not found');
   checkSessionTimes(f);
-  const clash = rows('sessions', { all: true }).find((x) => x.id !== s.id && x.status !== 'cancelled' && x.date === f.date && x.start < f.end && f.start < x.end && (x.batch_id === s.batch_id || x.faculty_id === s.faculty_id));
-  if (clash) err(`Clash with "${clash.title}" (${timeRange(clash.start, clash.end)})`);
-  return update('sessions', id, { date: f.date, start: f.start, end: f.end, status: 'scheduled', rescheduled_from: `${s.date} ${s.start}` }, 'sessions.reschedule');
+  const hadConflict = findConflicts(sessionBooking(s), { ignoreId: s.id }).length > 0;
+  assertNoConflict(sessionBooking({ ...s, date: f.date, start: f.start, end: f.end }), { ignoreId: s.id, override: f.conflict_override });
+  const moved = update('sessions', id, { date: f.date, start: f.start, end: f.end, status: 'scheduled', rescheduled_from: `${s.date} ${s.start}`, ...(f.conflict_override ? { conflict_override: { reason: String(f.conflict_override.reason).trim(), by: me().full_name, at: now() } } : {}) }, 'sessions.reschedule');
+  if (hadConflict && !f.conflict_override) logConflict('resolved', sessionBooking(moved), [{ type: 'rescheduled' }]);
+  return moved;
 }
 export function trainingHours(list) { return Math.round(list.filter((s) => s.status === 'completed').reduce((h, s) => h + (toMin(s.end) - toMin(s.start)) / 60, 0) * 10) / 10; }
 

@@ -1,9 +1,9 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
-import { Box, CircularProgress, Typography } from '@mui/material';
 import { LIVE, audit, clearRemote, db, flushSync, loadRemote, onSyncError, persist, setActor } from '../demo/db';
 import { recordLogin, subscriptionState } from '../demo/lms';
 import api, { SESSION_EXPIRED, initCsrf, setCsrf } from '../services/api';
 import { snack } from '../ui/snackbar';
+import LoadingScreen from '../ui/LoadingScreen';
 
 /* Sign-in state for every portal.
    Live mode: the PHP API checks the password (bcrypt) and keeps the session in an HttpOnly cookie;
@@ -124,13 +124,7 @@ export function AuthProvider({ children }) {
   }, [user]);
 
   const value = useMemo(() => ({ user, role: user?.user_type || null, demo: !LIVE, login, logout, updateUser }), [user, login, logout, updateUser]);
-  if (!ready) {
-    return (
-      <Box sx={{ minHeight: '100vh', display: 'grid', placeItems: 'center' }}>
-        <Box textAlign="center"><CircularProgress size={32} /><Typography variant="body2" color="text.secondary" mt={1.5}>Loading your data…</Typography></Box>
-      </Box>
-    );
-  }
+  if (!ready) return <LoadingScreen />;
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 
