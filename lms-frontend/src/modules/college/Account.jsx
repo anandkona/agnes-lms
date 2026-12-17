@@ -6,6 +6,7 @@ import useStore from '../../ui/useStore';
 import { confirm, notify, run } from '../../ui/feedback';
 import { audit, db, persist } from '../../demo/db';
 import { endOtherSessions, myPrefs, savePrefs } from '../../demo/lms';
+import { phoneError } from '../../ui/validation';
 import { ROLE_LABELS, useAuth } from '../../auth/AuthContext';
 
 /* Profile, password, notification preferences and active sessions (modules 16 and 20) */
@@ -44,7 +45,7 @@ export default function Account({ embedded = false }) {
             <Box display="grid" gap={2}>
               <TextField size="small" label="Full name" value={p.full_name} onChange={(e) => setP({ ...p, full_name: e.target.value })} />
               <TextField size="small" label="Phone" value={p.phone} onChange={(e) => setP({ ...p, phone: e.target.value })} />
-              <Button variant="contained" onClick={async () => { if (p.full_name.trim().length < 3) return notify('Enter your name', 'error'); if (await confirm({ title: 'Save profile?', ok: 'Save' })) { updateUser({ full_name: p.full_name.trim(), phone: p.phone }); notify('Profile saved'); } }}>Save profile</Button>
+              <Button variant="contained" onClick={async () => { if (p.full_name.trim().length < 3) return notify('Enter your name', 'error'); if (phoneError(p.phone)) return notify(phoneError(p.phone), 'error'); if (await confirm({ title: 'Save profile?', ok: 'Save' })) { updateUser({ full_name: p.full_name.trim(), phone: p.phone }); notify('Profile saved'); } }}>Save profile</Button>
             </Box>
           </Section>
         </Grid>}

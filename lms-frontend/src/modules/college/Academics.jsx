@@ -54,6 +54,18 @@ export default function Academics() {
       columns: [{ key: 'name', label: 'Group', render: (r) => <Typography variant="body2" fontWeight={600}>{r.name}</Typography> }, { key: 'description', label: 'Purpose', wrap: true }, { key: 'members', label: 'Students', value: (r) => (r.student_ids || []).length },
         { key: 'depts', label: 'Departments', value: (r) => [...new Set((r.student_ids || []).map((id) => students.find((s) => s.id === id)?.department).filter(Boolean))].join(', ') }] },
   };
+  /* filter dropdowns above each table */
+  const statusOf = (rowsList) => ({ key: 'status', label: 'Status', options: [...new Set(rowsList.map((r) => r.status).filter(Boolean))] });
+  const deptOpts = depts.map((d) => ({ value: d.id, label: d.code }));
+  const FILTERS = {
+    years: [statusOf(years)],
+    programmes: [statusOf(progs)],
+    departments: [{ key: 'programme_id', label: 'Programme', options: progs.map((p) => ({ value: p.id, label: p.name })) }],
+    branches: [{ key: 'department_id', label: 'Department', options: deptOpts }, statusOf(rows('branches'))],
+    semesters: [{ key: 'year_id', label: 'Academic year', options: years.map((y) => ({ value: y.id, label: y.name })) }, statusOf(rows('semesters'))],
+    sections: [{ key: 'department_id', label: 'Department', options: deptOpts }],
+    batches: [{ key: 'department', label: 'Department', options: depts.map((d) => d.code) }, { key: 'year_id', label: 'Academic year', options: years.map((y) => ({ value: y.id, label: y.name })) }, statusOf(batches)],
+  };
   const t = TABS[tab];
   const list = tab === 'transfers' ? rows('transfers') : rows(tab);
 
@@ -63,9 +75,9 @@ export default function Academics() {
         actions={write && tab !== 'transfers' && <Button variant="contained" startIcon={<AddIcon />} onClick={() => setForm({ status: 'active' })}>Add {singular(t.label)}</Button>} />
       <Paper sx={{ mb: 2, px: 1 }}><Tabs value={tab} onChange={(e, v) => setTab(v)} variant="scrollable">{[...Object.entries(TABS).map(([k, v]) => [k, v.label]), ['transfers', 'Transfer history']].map(([k, l]) => <Tab key={k} value={k} label={l} />)}</Tabs></Paper>
       {tab === 'transfers' ? (
-        <DataTable rows={list} exportName="batch_transfers" columns={[{ key: 'at', label: 'When' }, { key: 'student', label: 'Student', value: (r) => userName(r.student_id) }, { key: 'from', label: 'From', value: (r) => nm(batches, r.from_batch) }, { key: 'to', label: 'To', value: (r) => nm(batches, r.to_batch) }, { key: 'reason', label: 'Reason', wrap: true }, { key: 'by', label: 'By' }]} empty="No transfers yet. Transfer a student from the Students page." />
+        <DataTable key="transfers" rows={list} exportName="batch_transfers" filterBar filters={[{ key: 'from_batch', label: 'From batch', options: batches.map((b) => ({ value: b.id, label: b.name })) }, { key: 'to_batch', label: 'To batch', options: batches.map((b) => ({ value: b.id, label: b.name })) }]} columns={[{ key: 'at', label: 'When' }, { key: 'student', label: 'Student', value: (r) => userName(r.student_id) }, { key: 'from', label: 'From', value: (r) => nm(batches, r.from_batch) }, { key: 'to', label: 'To', value: (r) => nm(batches, r.to_batch) }, { key: 'reason', label: 'Reason', wrap: true }, { key: 'by', label: 'By' }]} empty="No transfers yet. Transfer a student from the Students page." />
       ) : (
-        <DataTable rows={list} exportName={tab} columns={t.columns}
+        <DataTable key={tab} rows={list} exportName={tab} columns={t.columns} filterBar filters={FILTERS[tab] || []}
           actions={write ? (r) => (
             <Box display="flex" justifyContent="flex-end">
               <Tooltip title="Edit"><IconButton size="small" color="primary" onClick={() => setForm(r)}><EditIcon fontSize="small" /></IconButton></Tooltip>

@@ -4,6 +4,8 @@ import Swal from 'sweetalert2';
 import { Box, Button } from '@mui/material';
 import DashboardLayout from '../components/layout/DashboardLayout';
 import Login from '../pages/Login';
+import Activate from '../pages/Activate';
+import ForgotPassword from '../pages/ForgotPassword';
 import { ROLE_HOME, useAuth } from '../auth/AuthContext';
 import { FEATURE_OF_PATH, PORTALS, fullPath } from '../portals/portals';
 import { db } from '../demo/db';
@@ -63,6 +65,9 @@ export default function AppRoutes({ mode, onToggleMode }) {
       <Suspense fallback={<PageFallback />}><Routes>
         <Route path="/login" element={<Login />} />
         <Route path="/c/:code" element={<Login />} />
+        <Route path="/activate" element={<Activate />} />
+        <Route path="/forgot-password" element={<ForgotPassword />} />
+        <Route path="/c/:code/forgot-password" element={<ForgotPassword />} />
         <Route path="/verify" element={publicVerify} />
         <Route path="/verify/:number" element={publicVerify} />
         <Route path="*" element={<Navigate to="/login" replace />} />
@@ -75,6 +80,10 @@ export default function AppRoutes({ mode, onToggleMode }) {
 
   return (
     <Routes>
+      {/* links from e-mails open even when somebody else is signed in on this browser */}
+      <Route path="/activate" element={<Activate />} />
+      <Route path="/forgot-password" element={<ForgotPassword />} />
+      <Route path="/c/:code/forgot-password" element={<ForgotPassword />} />
       {/* One layout for every page: the side menu and top bar stay mounted, only the page changes */}
       <Route element={<DashboardLayout portal={portal} onLogout={onLogout}><ErrorBoundary resetKey={location.pathname} onHome={() => navigate(ROLE_HOME[auth.role] || '/')}><Suspense fallback={<PageFallback />}><Outlet /></Suspense></ErrorBoundary></DashboardLayout>}>
         {portal.items.flatMap((item) => [
@@ -87,6 +96,7 @@ export default function AppRoutes({ mode, onToggleMode }) {
         ])}
       </Route>
       <Route path="/login" element={<Navigate to={home} replace />} />
+      <Route path="/activate" element={<Activate />} />
       <Route path="*" element={<Navigate to={home} replace />} />
     </Routes>
   );

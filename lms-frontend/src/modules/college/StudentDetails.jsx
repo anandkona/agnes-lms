@@ -18,7 +18,7 @@ export function fieldValue(fd, u, batches = []) {
 
 export function DetailGrid({ fields, u, batches }) {
   return (
-    <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' }, columnGap: 3, rowGap: 1.5 }}>
+    <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'minmax(0, 1fr)', sm: '1fr 1fr' }, columnGap: 3, rowGap: 1.5 }}>
       {fields.map((fd) => {
         const val = fieldValue(fd, u, batches);
         return (

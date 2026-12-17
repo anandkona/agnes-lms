@@ -2,50 +2,50 @@ import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Alert, Box, Button, Grid2 as Grid, Paper, Step, StepLabel, Stepper, TextField, Typography } from '@mui/material';
 import AddBusinessIcon from '@mui/icons-material/AddBusiness';
-import CheckCircleIcon from '@mui/icons-material/CheckCircle';
 import { PageHeader } from '../../ui/kit';
 import { confirm, run } from '../../ui/feedback';
-import { db, today } from '../../demo/db';
-import { FEATURES, FEATURE_LABEL, onboardCollege } from '../../demo/lms';
+import { today } from '../../demo/db';
+import Swal from 'sweetalert2';
+import { FEATURES, FEATURE_LABEL, MAX_SEATS, addDuration, fmtDate, onboardCollege, onboardingProblems } from '../../demo/lms';
 import { Checkbox, FormControlLabel } from '@mui/material';
 
-const STEPS = ['College details', 'Plan selection', 'Licence quotas', 'Review & confirm'];
+const STEPS = ['College details', 'Seats & duration', 'Review & confirm'];
+const SEATS = [['max_students', 'How many students?'], ['max_faculty', 'How many faculty?'], ['max_admins', 'How many college admins?']];
+/* digits only, so a number box cannot take "-", "e" or decimals */
+const digits = (v, len) => v.replace(/\D/g, '').slice(0, len);
 
 export default function Onboarding() {
   const navigate = useNavigate();
-  const plans = db().plans;
   const [step, setStep] = useState(0);
   const [error, setError] = useState('');
-  const [f, setF] = useState({ name: '', code: '', location: '', email: '', phone: '', admin_name: '', admin_email: '', address: '', contact_person: '', logo_url: '', features: Object.fromEntries(FEATURES.map((x) => [x, true])), plan_id: 2, starts_at: today(), max_students: '', max_faculty: '', max_admins: '' });
+  const [f, setF] = useState({ name: '', code: '', location: '', email: '', phone: '', admin_name: '', admin_email: '', address: '', contact_person: '', logo_url: '', features: Object.fromEntries(FEATURES.map((x) => [x, true])), starts_at: today(), years: '1', months: '0', max_students: '', max_faculty: '', max_admins: '' });
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
-  const plan = plans.find((p) => p.id === Number(f.plan_id));
+  const num = (k, len) => (e) => setF({ ...f, [k]: digits(e.target.value, len) });
+  const ends = f.starts_at && (Number(f.years) || Number(f.months)) && Number(f.months || 0) <= 11 && Number(f.years || 0) <= 20 ? addDuration(f.starts_at, f.years, f.months) : '';
+  const howLong = [Number(f.years) ? `${f.years} year${Number(f.years) > 1 ? 's' : ''}` : '', Number(f.months) ? `${f.months} month${Number(f.months) > 1 ? 's' : ''}` : ''].filter(Boolean).join(' ') || '—';
 
   const next = () => {
     setError('');
-    if (step === 0) {
-      if (!f.name || !f.code || !f.location || !f.email || !f.admin_name || !f.admin_email) return setError('Fill in every required field');
-      if (![f.email, f.admin_email].every((e) => /^\S+@\S+\.\S+$/.test(e))) return setError('Enter valid email addresses');
-      /* checked here, not only at the last step, so the user fixes them before going through the wizard */
-      const code = f.code.trim().toUpperCase();
-      if (!/^[A-Z0-9]{3,10}$/.test(code)) return setError('College code must be 3–10 capital letters or digits');
-      if (db().colleges.some((c) => c.code === code)) return setError('A college with this code already exists');
-      if (db().users.some((u) => u.email.toLowerCase() === f.admin_email.trim().toLowerCase())) return setError('The admin email is already in use');
-      if (f.phone && !/^[+\d][\d\s-]{7,15}$/.test(f.phone.trim())) return setError('Enter a valid phone number');
-      if (f.logo_url && !/^https?:\/\/\S+$/.test(f.logo_url.trim())) return setError('Logo URL must start with http:// or https://');
-    }
-    if (step === 1) setF({ ...f, max_students: f.max_students || plan.max_students, max_faculty: f.max_faculty || plan.max_faculty, max_admins: f.max_admins || plan.max_admins });
-    if (step === 2 && [f.max_students, f.max_faculty, f.max_admins].some((v) => !(Number(v) > 0))) return setError('Quotas must be above zero');
+    /* the same rules the data layer enforces, checked at every step so mistakes are fixed before the wizard moves on */
+    const bad = onboardingProblems(f, step); if (bad.length) return setError(bad[0]);
     setStep(step + 1);
   };
   const finish = async () => {
-    if (!await confirm({ title: `Onboard ${f.name}?`, text: `Creates the tenant, a ${plan.name} subscription for 1 year and invites ${f.admin_email} as the first College Admin.`, ok: 'Create college' })) return;
-    const c = await run(() => onboardCollege({ ...f, code: f.code.toUpperCase() }), 'College onboarded; invite sent to the admin');
-    if (c) navigate('/super/colleges');
+    const bad = onboardingProblems(f); if (bad.length) { setError(bad[0]); return; }
+    if (!await confirm({ title: `Onboard ${f.name}?`, text: `Creates the college with ${f.max_students} students, ${f.max_faculty} faculty and ${f.max_admins} admins for ${howLong} (starts on ${fmtDate(f.starts_at)}, ends on ${fmtDate(ends)}), and invites ${f.admin_email} as the first College Admin.`, ok: 'Create college' })) return;
+    const c = await run(() => onboardCollege({ ...f, code: f.code.toUpperCase() }), 'College onboarded');
+    if (!c) return;
+    const link = `${window.location.origin}/c/${c.code}`;
+    const text = `College: ${c.name}\nSign-in page: ${link}\nCollege Admin email: ${f.admin_email.trim()}`;
+    const r = await Swal.fire({ icon: 'success', title: 'College created', confirmButtonText: 'Done', showDenyButton: true, denyButtonText: 'Copy details',
+      html: `<div style="text-align:left;font-size:14px;line-height:1.9"><b>College:</b> ${c.name}<br><b>Sign-in page:</b> ${link}<br><b>College Admin email:</b> ${f.admin_email.trim()}<br><span style="color:#64748B;font-size:12.5px">The College Admin sets a password with the emailed link, or with "Forgot password" on the sign-in page.</span></div>` });
+    if (r.isDenied) { try { await navigator.clipboard.writeText(text); } catch { /* clipboard blocked */ } }
+    navigate('/super/colleges');
   };
 
   return (
     <Box>
-      <PageHeader icon={<AddBusinessIcon />} title="College Onboarding" subtitle="Add a new college and set up its subscription" quote="Welcome aboard!" art="building" />
+      <PageHeader icon={<AddBusinessIcon />} title="College Onboarding" subtitle="Add a new college, its seats and how long it gets access" quote="Welcome aboard!" art="building" />
       <Paper sx={{ p: { xs: 2, md: 4 } }}>
         <Stepper activeStep={step} alternativeLabel sx={{ mb: 4 }}>{STEPS.map((s) => <Step key={s}><StepLabel>{s}</StepLabel></Step>)}</Stepper>
         {step === 0 && (
@@ -55,7 +55,7 @@ export default function Onboarding() {
             <Grid size={{ xs: 12, md: 4 }}><TextField fullWidth size="small" required label="College code" helperText="3–10 letters/digits, unique" value={f.code} onChange={(e) => setF({ ...f, code: e.target.value.toUpperCase() })} /></Grid>
             <Grid size={{ xs: 12, md: 4 }}><TextField fullWidth size="small" required label="Location" value={f.location} onChange={set('location')} /></Grid>
             <Grid size={{ xs: 12, md: 4 }}><TextField fullWidth size="small" required type="email" label="Official email" value={f.email} onChange={set('email')} /></Grid>
-            <Grid size={{ xs: 12, md: 4 }}><TextField fullWidth size="small" label="Phone" value={f.phone} onChange={set('phone')} /></Grid>
+            <Grid size={{ xs: 12, md: 4 }}><TextField fullWidth size="small" label="Phone" value={f.phone} onChange={set('phone')} slotProps={{ htmlInput: { inputMode: 'tel', maxLength: 16 } }} helperText="10-digit mobile number" /></Grid>
             <Grid size={{ xs: 12, md: 8 }}><TextField fullWidth size="small" label="Address" value={f.address} onChange={set('address')} /></Grid>
             <Grid size={{ xs: 12, md: 4 }}><TextField fullWidth size="small" label="Contact person (principal / TPO)" value={f.contact_person} onChange={set('contact_person')} /></Grid>
             <Grid size={12}><TextField fullWidth size="small" label="Logo URL (optional)" value={f.logo_url} onChange={set('logo_url')} helperText="Shown on certificates and the college portal" /></Grid>
@@ -66,33 +66,22 @@ export default function Onboarding() {
         )}
         {step === 1 && (
           <Grid container spacing={2}>
-            {plans.map((p) => (
-              <Grid key={p.id} size={{ xs: 12, md: 4 }}>
-                <Paper onClick={() => setF({ ...f, plan_id: p.id, max_students: '', max_faculty: '', max_admins: '' })} sx={{ p: 2.5, cursor: 'pointer', borderWidth: 2, borderColor: p.id === Number(f.plan_id) ? 'primary.main' : 'divider', position: 'relative' }}>
-                  {p.id === Number(f.plan_id) && <CheckCircleIcon color="primary" sx={{ position: 'absolute', top: 12, right: 12 }} />}
-                  <Typography variant="h6">{p.name}</Typography>
-                  <Typography variant="h5" color="primary" my={1}>₹{p.price_year.toLocaleString('en-IN')}<Typography component="span" variant="body2" color="text.secondary"> / year</Typography></Typography>
-                  <Typography variant="body2" color="text.secondary">Up to {p.max_students.toLocaleString('en-IN')} students · {p.max_faculty} faculty · {p.grace_days}-day grace</Typography>
-                  <Typography variant="caption" color="text.secondary" display="block" mt={1}>{p.features}</Typography>
-                </Paper>
-              </Grid>
+            <Grid size={12}><Typography variant="subtitle1">Seats</Typography></Grid>
+            {SEATS.map(([k, l]) => (
+              <Grid key={k} size={{ xs: 12, md: 4 }}><TextField fullWidth size="small" required label={l} value={f[k]} onChange={num(k, 6)} helperText={`A number from 1 to ${MAX_SEATS.toLocaleString('en-IN')}`} slotProps={{ htmlInput: { inputMode: 'numeric' } }} /></Grid>
             ))}
-            <Grid size={{ xs: 12, md: 4 }}><TextField fullWidth size="small" type="date" label="Subscription starts" value={f.starts_at} onChange={set('starts_at')} slotProps={{ inputLabel: { shrink: true } }} /></Grid>
+            <Grid size={12}><Typography variant="subtitle1" mt={1}>How long do they want access?</Typography></Grid>
+            <Grid size={{ xs: 12, md: 4 }}><TextField fullWidth size="small" type="date" label="Starts on" value={f.starts_at} onChange={set('starts_at')} slotProps={{ inputLabel: { shrink: true }, htmlInput: { min: today() } }} helperText="Today or a later date" /></Grid>
+            <Grid size={{ xs: 6, md: 4 }}><TextField fullWidth size="small" label="Years" value={f.years} onChange={num('years', 2)} helperText="0 to 20" slotProps={{ htmlInput: { inputMode: 'numeric' } }} /></Grid>
+            <Grid size={{ xs: 6, md: 4 }}><TextField fullWidth size="small" label="Months" value={f.months} onChange={num('months', 2)} helperText="0 to 11" slotProps={{ htmlInput: { inputMode: 'numeric' } }} /></Grid>
+            {ends && <Grid size={12}><Alert severity="info">Access for <b>{howLong}</b> · starts on <b>{fmtDate(f.starts_at)}</b> · ends on <b>{fmtDate(ends)}</b></Alert></Grid>}
+            <Grid size={12}><Typography variant="subtitle2">Enabled features</Typography>
+              {FEATURES.map((x) => <FormControlLabel key={x} label={FEATURE_LABEL[x]} control={<Checkbox checked={f.features[x]} onChange={(e) => setF({ ...f, features: { ...f.features, [x]: e.target.checked } })} />} />)}</Grid>
           </Grid>
         )}
         {step === 2 && (
-          <Grid container spacing={2}>
-            <Grid size={12}><Alert severity="info">Licence quotas are set only by the Super Admin. College Admins cannot create users beyond them.</Alert></Grid>
-            <Grid size={12}><Typography variant="subtitle2">Enabled features</Typography>
-              {FEATURES.map((x) => <FormControlLabel key={x} label={FEATURE_LABEL[x]} control={<Checkbox checked={f.features[x]} onChange={(e) => setF({ ...f, features: { ...f.features, [x]: e.target.checked } })} />} />)}</Grid>
-            {[['max_students', 'Student seats'], ['max_faculty', 'Faculty seats'], ['max_admins', 'College Admin seats']].map(([k, l]) => (
-              <Grid key={k} size={{ xs: 12, md: 4 }}><TextField fullWidth size="small" type="number" label={l} value={f[k]} onChange={set(k)} slotProps={{ htmlInput: { min: 1 } }} /></Grid>
-            ))}
-          </Grid>
-        )}
-        {step === 3 && (
           <Box>
-            {[['College', `${f.name} (${f.code})`], ['Location', f.location], ['Email', f.email], ['First admin', `${f.admin_name} · ${f.admin_email}`], ['Plan', `${plan.name} · ₹${plan.price_year.toLocaleString('en-IN')} / year`], ['Starts', f.starts_at], ['Quotas', `${f.max_students} students · ${f.max_faculty} faculty · ${f.max_admins} admins`], ['Address', f.address || '—'], ['Contact', f.contact_person || '—'], ['Features', FEATURES.filter((x) => f.features[x]).map((x) => FEATURE_LABEL[x]).join(', ')]].map(([k, v]) => (
+            {[['College', `${f.name} (${f.code})`], ['Location', f.location], ['Email', f.email], ['First admin', `${f.admin_name} · ${f.admin_email}`], ['Seats', `${f.max_students} students · ${f.max_faculty} faculty · ${f.max_admins} admins`], ['Duration', howLong], ['Access', `Starts on ${fmtDate(f.starts_at)} · ends on ${fmtDate(ends)}`], ['Address', f.address || '—'], ['Contact', f.contact_person || '—'], ['Features', FEATURES.filter((x) => f.features[x]).map((x) => FEATURE_LABEL[x]).join(', ')]].map(([k, v]) => (
               <Box key={k} display="flex" gap={2} py={1} borderBottom="1px solid" borderColor="divider"><Typography sx={{ width: 140 }} color="text.secondary" variant="body2">{k}</Typography><Typography variant="body2" fontWeight={500}>{v}</Typography></Box>
             ))}
           </Box>
@@ -100,7 +89,7 @@ export default function Onboarding() {
         {error && <Alert severity="error" sx={{ mt: 2 }}>{error}</Alert>}
         <Box display="flex" justifyContent="space-between" mt={4}>
           <Button onClick={() => (step ? setStep(step - 1) : navigate('/super/colleges'))}>{step ? 'Back' : 'Cancel'}</Button>
-          {step < 3 ? <Button variant="contained" onClick={next}>Next</Button> : <Button variant="contained" onClick={finish}>Create college</Button>}
+          {step < 2 ? <Button variant="contained" onClick={next}>Next</Button> : <Button variant="contained" onClick={finish}>Create college</Button>}
         </Box>
       </Paper>
     </Box>

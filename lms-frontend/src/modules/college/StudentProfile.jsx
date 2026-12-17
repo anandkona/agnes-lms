@@ -75,7 +75,7 @@ export function SectionPanel({ section, user, batches }) {
       <AnimatePresence mode="wait" initial={false}>
         {editing ? (
           <motion.div key="edit" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}>
-            <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' }, gap: 2 }}>
+            <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'minmax(0, 1fr)', sm: '1fr 1fr' }, gap: 2 }}>
               {fields.map((fd) => <Box key={fd.name} sx={{ gridColumn: fd.half ? 'auto' : '1 / -1' }}><FieldInput fd={fd} value={form[fd.name]} onChange={(v) => setForm((f) => ({ ...f, [fd.name]: v }))} /></Box>)}
             </Box>
             {error && <Alert severity="error" sx={{ mt: 2 }}>{error}</Alert>}

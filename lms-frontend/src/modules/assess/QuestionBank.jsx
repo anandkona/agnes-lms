@@ -10,7 +10,6 @@ import CheckIcon from '@mui/icons-material/Check';
 import DeleteIcon from '@mui/icons-material/Delete';
 import RadioButtonCheckedIcon from '@mui/icons-material/RadioButtonChecked';
 import CheckBoxIcon from '@mui/icons-material/CheckBox';
-import RuleIcon from '@mui/icons-material/Rule';
 import ShortTextIcon from '@mui/icons-material/ShortText';
 import CodeIcon from '@mui/icons-material/Code';
 import { PageHeader, StatGrid, StatusChip } from '../../ui/kit';
@@ -153,7 +152,6 @@ export default function QuestionBank() {
         { label: 'Fill-in, short & long', value: counts('fill') + counts('short') + counts('long'), icon: <ShortTextIcon /> },
         { label: 'Coding', value: counts('coding'), icon: <CodeIcon /> },
       ]} />
-      {list.some((q) => q.status === 'pending') && <Alert severity="warning" icon={<RuleIcon />} sx={{ mb: 2 }}>{list.filter((q) => q.status === 'pending').length} AI-generated question(s) need faculty approval before they can be used in assessments.</Alert>}
       <Paper sx={{ p: 2, mb: 2, display: 'flex', alignItems: 'center', gap: 2, flexWrap: 'wrap' }}>
         <Box sx={{ width: 40, height: 40, borderRadius: 2, display: 'grid', placeItems: 'center', bgcolor: 'primary.main', color: '#fff', flexShrink: 0 }}><LibraryBooksIcon fontSize="small" /></Box>
         <Box sx={{ minWidth: 0 }}>
@@ -169,7 +167,7 @@ export default function QuestionBank() {
                 <MenuItem key={sub} value={sub} sx={{ display: 'flex', justifyContent: 'space-between', gap: 2 }}>
                   <span>{sub}</span>
                   <Box component="span" sx={{ display: 'flex', gap: 0.75, alignItems: 'center', color: 'text.secondary', fontSize: 13 }}>
-                    {pend ? <Box component="span" sx={{ px: 0.75, borderRadius: 2, bgcolor: '#FFFBEB', color: '#B45309', fontSize: 11.5 }}>{pend} to approve</Box> : null}{n}
+                    {pend ? <Box component="span" sx={{ px: 0.75, borderRadius: 2, bgcolor: 'rgba(245,158,11,.1)', color: '#B45309', fontSize: 11.5 }}>{pend} to approve</Box> : null}{n}
                   </Box>
                 </MenuItem>
               );
@@ -180,7 +178,7 @@ export default function QuestionBank() {
       <DataTable exportName={`question_bank_${current || 'all'}`} rows={shown} title={current ? `${current} questions (${shown.length})` : undefined}
         filters={[{ key: 'skill', label: 'Skill', options: SKILLS }, { key: 'difficulty', label: 'Difficulty', options: ['easy', 'medium', 'hard'] }, { key: 'question_type', label: 'Type', options: Object.entries(QTYPES).map(([v, l]) => ({ value: v, label: l })) }, { key: 'status', label: 'Status', options: ['approved', 'pending'] }]}
         columns={[
-          { key: 'prompt', label: 'Question', wrap: true, render: (q) => <Box sx={{ maxWidth: 420 }}><ReadMore text={q.prompt} />{q.source === 'ai' && <Chip size="small" icon={<AutoAwesomeIcon />} label="AI draft" sx={{ mt: 0.5 }} />}</Box> },
+          { key: 'prompt', label: 'Question', wrap: true, render: (q) => <Box sx={{ maxWidth: 420 }}><ReadMore text={q.prompt} /></Box> },
           { key: 'topic', label: 'Topic' },
           { key: 'question_type', label: 'Type', value: (q) => QTYPES[q.question_type] },
           { key: 'difficulty', label: 'Difficulty', render: (q) => <Chip size="small" label={q.difficulty} color={{ easy: 'success', medium: 'warning', hard: 'error' }[q.difficulty]} /> },

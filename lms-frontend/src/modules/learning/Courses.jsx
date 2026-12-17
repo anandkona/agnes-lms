@@ -1,7 +1,8 @@
+import SearchBox from '../../ui/SearchBox';
 import React, { useState } from 'react';
 import { useTabParam } from '../../ui/useTabParam';
 import { useNavigate } from 'react-router-dom';
-import { Box, Button, Chip, Grid2 as Grid, LinearProgress, Paper, Tab, Tabs, TextField, Typography } from '@mui/material';
+import { Box, Button, Chip, Grid2 as Grid, LinearProgress, Paper, Tab, Tabs, Typography } from '@mui/material';
 import MenuBookIcon from '@mui/icons-material/MenuBook';
 import AddIcon from '@mui/icons-material/Add';
 import PlayArrowIcon from '@mui/icons-material/PlayArrow';
@@ -52,9 +53,9 @@ export default function Courses() {
         actions={write && role !== 'faculty' && <Button variant="contained" startIcon={<AddIcon />} onClick={() => setForm({ status: 'draft', track: 'Programming', color: '#4F46E5' })}>New course</Button>} />
       <Grid container spacing={2}>
         <Grid size={{ xs: 12, lg: role === 'student' ? 9 : 12 }}>
-          <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: '1fr minmax(240px, 380px) 1fr' }, alignItems: 'center', gap: 2, mb: 2 }}>
+          <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'minmax(0, 1fr)', md: '1fr minmax(240px, 380px) 1fr' }, alignItems: 'center', gap: 2, mb: 2 }}>
             <Paper sx={{ px: 1, justifySelf: 'start', maxWidth: '100%' }}><Tabs value={tab} onChange={(e, v) => setTab(v)}>{tabs.map(([v, l]) => <Tab key={v} value={v} label={`${l} (${v === 'all' ? enriched.length : enriched.filter((c) => c.state === v).length})`} />)}</Tabs></Paper>
-            <TextField size="small" placeholder="Search your courses…" value={q} onChange={(e) => setQ(e.target.value)} fullWidth sx={{ bgcolor: 'background.paper' }} />
+            <SearchBox placeholder="Search your courses…" value={q} onChange={setQ} values={() => enriched.flatMap((c) => [c.title, c.code, c.track])} fullWidth sx={{ bgcolor: 'background.paper' }} />
           </Box>
           {shown.length ? (
             <Grid container spacing={2} component={motion.div} key={tab + q} initial="hidden" animate="show" variants={{ hidden: {}, show: { transition: { staggerChildren: 0.06 } } }}>

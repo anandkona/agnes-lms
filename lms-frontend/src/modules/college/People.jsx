@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Alert, Box, Button, Chip, Dialog, DialogActions, DialogContent, DialogTitle, FormControlLabel, IconButton, MenuItem, Switch, Table, TableBody, TableCell, TableHead, TableRow, TextField, Tooltip, Typography } from '@mui/material';
+import { Alert, Box, Button, Chip, Dialog, DialogActions, DialogContent, DialogTitle, FormControlLabel, IconButton, ListItemIcon, Menu, MenuItem, Switch, Table, TableBody, TableCell, TableHead, TableRow, TextField, Tooltip, Typography } from '@mui/material';
 import GroupsIcon from '@mui/icons-material/Groups';
 import SchoolIcon from '@mui/icons-material/School';
 import PersonAddIcon from '@mui/icons-material/PersonAdd';
@@ -12,9 +12,14 @@ import { Meter, PageHeader, StatGrid, StatusChip } from '../../ui/kit';
 import DataTable, { downloadCsv } from '../../ui/DataTable';
 import FormDialog from '../../ui/FormDialog';
 import useStore from '../../ui/useStore';
+import Swal from 'sweetalert2';
 import { confirm, notify, run } from '../../ui/feedback';
 import { rows } from '../../demo/db';
-import { FACULTY_PERMS, archiveUser, deleteUser, assignFacultyCourses, checkImport, commitImport, createUser, facultyActivity, quotaLeft, readinessOf, setUserStatus, transferStudent, updateUser, userHistory } from '../../demo/lms';
+import api from '../../services/api';
+import MoreVertIcon from '@mui/icons-material/MoreVert';
+import ForwardToInboxIcon from '@mui/icons-material/ForwardToInbox';
+import { LIVE } from '../../demo/db';
+import { FACULTY_PERMS, TIERS, archiveUser, deleteUser, assignFacultyCourses, checkImport, commitImport, createUser, facultyActivity, quotaLeft, readinessOf, setUserStatus, transferStudent, updateUser, userHistory } from '../../demo/lms';
 import HistoryIcon from '@mui/icons-material/History';
 import ArchiveIcon from '@mui/icons-material/Archive';
 import MenuBookIcon from '@mui/icons-material/MenuBook';
@@ -73,6 +78,7 @@ export default function People({ type }) {
   const bname = Object.fromEntries(batches.map((b) => [b.id, b.name]));
   let list = rows('users').filter((u) => u.status !== 'archived' && (isStudent ? u.user_type === 'student' : ['faculty', 'hod'].includes(u.user_type)));
   if (role === 'hod') list = list.filter((u) => u.department === user.department || (!isStudent && u.department === 'CRT'));
+  const [more, setMore] = useState(null); // the row whose "more actions" menu is open
   const q = quotaLeft(type === 'student' ? 'student' : 'faculty');
   const ready = Object.fromEntries(rows('readiness').map((r) => [r.student_id, readinessOf(r)]));
 
@@ -98,6 +104,52 @@ export default function People({ type }) {
     catch (er) { notify(er.message || 'Could not read the file', 'error'); }
   };
 
+  /* two short lines in one cell */
+  const two = (top, bottom, weight = 500, bottomColor) => (
+    <Box whiteSpace="nowrap"><Typography variant="body2" fontWeight={weight}>{top}</Typography><Typography variant="caption" color={bottomColor || 'text.secondary'} display="block">{bottom}</Typography></Box>
+  );
+  /* skills and subjects as plain words: the first one, then how many more (hover to read them all) */
+  const words = (list = []) => (
+    <Box title={list.join(', ')} maxWidth={135}><Typography variant="body2" noWrap>{list[0] || '—'}</Typography>{list.length > 1 && <Typography variant="caption" color="text.secondary" noWrap display="block">{list[1]}{list.length > 2 ? ` +${list.length - 2}` : ''}</Typography>}</Box>
+  );
+  /* invite many at once: the people currently shown in the table (after search and filters), 25 per request */
+  const [sending, setSending] = useState(null); // { done, total } while invitations go out
+  const inviteMany = async (people) => {
+    const targets = people.filter((p) => p.status === 'active');
+    if (!targets.length) return notify('Nobody to invite', 'info', 'Change the search or filters so the table shows the people you want.');
+    if (!await confirm({ title: `Email an invitation to ${targets.length} ${targets.length === 1 ? 'person' : 'people'}?`,
+      text: `Each person gets an email with their own details, a link to choose a password and a one-time code. Anyone invited in the last minute is skipped. Brevo's free plan sends about 300 emails a day.`, ok: 'Send invitations' })) return;
+    let sent = 0; const failed = [];
+    setSending({ done: 0, total: targets.length });
+    try {
+      for (let i = 0; i < targets.length; i += 25) {
+        const chunk = targets.slice(i, i + 25);
+        try { const { data } = await api.post('/users/invite-batch', { ids: chunk.map((p) => p.id) }); sent += data.sent; failed.push(...data.failed); }
+        catch (e) { if (e?.response?.data?.mail_not_configured) throw new Error(e.response.data.error); chunk.forEach((p) => failed.push({ name: p.full_name, reason: e?.response?.data?.error || 'Could not send' })); }
+        setSending({ done: Math.min(i + 25, targets.length), total: targets.length });
+      }
+    } catch (e) { setSending(null); return notify('Invitations not sent', 'error', e.message); }
+    setSending(null);
+    const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+    await Swal.fire({ icon: failed.length ? (sent ? 'warning' : 'error') : 'success', title: `${sent} invitation${sent === 1 ? '' : 's'} sent`,
+      html: failed.length ? `<div style="text-align:left;max-height:220px;overflow:auto"><b>${failed.length} not sent:</b><ul style="margin:6px 0 0 18px">${failed.slice(0, 10).map((f) => `<li>${esc(f.name || 'Unknown')}: ${esc(f.reason)}</li>`).join('')}${failed.length > 10 ? `<li>and ${failed.length - 10} more</li>` : ''}</ul></div>` : 'Everyone will receive an email shortly.', confirmButtonColor: '#4F46E5' });
+  };
+  const moreActions = (s) => [
+    LIVE && s.status === 'active' && ['Send activation email', <ForwardToInboxIcon fontSize="small" />, undefined, async () => {
+      if (!await confirm({ title: `Send activation to ${s.full_name}?`, text: `${isStudent ? `User ID ${s.roll_number}` : `Sign-in email ${s.email}`}. A link and code are emailed so they can choose a password.`, ok: 'Send' })) return;
+      await run(async () => { try { return (await api.post(`/students/${s.id}/invite`)).data; } catch (e) { throw new Error(e?.response?.data?.error || 'Could not send'); } },
+        (d) => (d.delivery === 'accepted' ? `The email to ${d.to} is on its way` : 'The email could not be sent right now'));
+    }],
+    isStudent && ['Transfer batch', <SwapHorizIcon fontSize="small" />, undefined, () => setMove(s)],
+    !isStudent && ['Assign courses', <MenuBookIcon fontSize="small" />, undefined, () => setAssign(s)],
+    ['History', <HistoryIcon fontSize="small" />, undefined, () => setHist(s)],
+    s.status === 'inactive' && ['Archive', <ArchiveIcon fontSize="small" />, 'error.main', async () => { if (await confirm({ title: `Archive ${s.full_name}?`, text: 'Hidden from lists. Records, results and certificates are kept.', ok: 'Archive', danger: true })) await run(() => archiveUser(s.id), 'Archived'); }],
+    s.status === 'active'
+      ? ['Deactivate', <BlockIcon fontSize="small" />, 'warning.main', async () => { if (await confirm({ title: `Deactivate ${s.full_name}?`, text: 'They can no longer sign in. Their records are kept and a seat is freed.', ok: 'Deactivate', danger: true })) await run(() => setUserStatus(s.id, 'inactive'), 'Deactivated'); }]
+      : ['Reactivate', <PlayCircleIcon fontSize="small" />, 'success.main', async () => { if (await confirm({ title: `Reactivate ${s.full_name}?`, text: 'Uses 1 licence seat.', ok: 'Reactivate' })) await run(() => setUserStatus(s.id, 'active'), 'Reactivated'); }],
+    ['Delete', <DeleteOutlineIcon fontSize="small" />, 'error.main', () => remove(s)],
+  ].filter(Boolean);
+
   return (
     <Box>
       <PageHeader icon={isStudent ? <GroupsIcon /> : <SchoolIcon />} title={isStudent ? 'Students' : 'Faculty & Trainers'}
@@ -118,38 +170,49 @@ export default function People({ type }) {
         { label: 'Average workload', value: `${Math.round(list.reduce((a, f) => a + (f.workload || 0), 0) / Math.max(1, list.length))} h/wk`, icon: <GroupsIcon /> },
         { label: 'Departments', value: new Set(list.map((f) => f.department)).size, icon: <SwapHorizIcon /> },
       ]} />
-      <DataTable exportName={isStudent ? 'students' : 'faculty'} rows={list} onRowClick={(s) => setView(s)}
-        filters={[{ key: 'department', label: 'Department', options: [...new Set(list.map((u) => u.department))] }, ...(isStudent ? [{ key: 'batch_id', label: 'Batch', options: batches.map((b) => ({ value: b.id, label: b.name })) }] : []), { key: 'status', label: 'Status', options: ['active', 'inactive'] }]}
+      <DataTable exportName={isStudent ? 'students' : 'faculty'} rows={list} onRowClick={(s) => setView(s)} filterBar
+        toolbar={LIVE && write ? (shown) => <Button variant="outlined" size="small" startIcon={<ForwardToInboxIcon />} disabled={Boolean(sending)} onClick={() => inviteMany(shown)}>{sending ? `Sending ${sending.done}/${sending.total}…` : `Email invitations (${shown.filter((p) => p.status === 'active').length})`}</Button> : undefined}
+        filters={[{ key: 'department', label: 'Department', options: [...new Set(list.map((u) => u.department).filter(Boolean))].sort() },
+          ...(isStudent ? [{ key: 'batch_id', label: 'Batch', options: batches.map((b) => ({ value: b.id, label: b.name })) },
+            { key: 'tier', label: 'Readiness', value: (s) => ready[s.id]?.tier || '', options: TIERS },
+            { key: 'backlog', label: 'Backlogs', value: (s) => (s.backlogs > 0 ? 'with' : 'none'), options: [{ value: 'with', label: 'With backlogs' }, { value: 'none', label: 'No backlogs' }] }]
+            : [{ key: 'designation', label: 'Designation', options: [...new Set(list.map((u) => u.designation).filter(Boolean))].sort() }]),
+          { key: 'status', label: 'Status', options: [...new Set(list.map((u) => u.status).filter(Boolean))] }]}
+        /* related details share a column, on two lines, so the table has room to breathe; Export still gives every field separately */
+        exportColumns={isStudent ? [
+          { key: 'full_name', label: 'Student' }, { key: 'roll_number', label: 'Student ID' }, { key: 'email', label: 'Email' }, { key: 'phone', label: 'Mobile' }, { key: 'department', label: 'Dept' }, { key: 'batch', label: 'Batch', value: (s) => bname[s.batch_id] },
+          { key: 'cgpa', label: 'CGPA' }, { key: 'backlogs', label: 'Backlogs' }, { key: 'skills', label: 'Skills', value: (s) => (s.skills || []).join(', ') }, { key: 'tier', label: 'Readiness', value: (s) => ready[s.id]?.tier || '' }, { key: 'status', label: 'Status' },
+        ] : [
+          { key: 'full_name', label: 'Name' }, { key: 'employee_id', label: 'Employee ID' }, { key: 'email', label: 'Email' }, { key: 'phone', label: 'Mobile' }, { key: 'designation', label: 'Designation' }, { key: 'department', label: 'Dept' }, { key: 'qualification', label: 'Qualification' },
+          { key: 'subjects', label: 'Subjects', value: (s) => (s.subjects || []).join(', ') }, { key: 'workload', label: 'Workload (h/week)' }, { key: 'status', label: 'Status' },
+        ]}
         columns={isStudent ? [
-          { key: 'full_name', label: 'Student', render: (s) => <Box><Typography variant="body2" fontWeight={600}>{s.full_name}</Typography><Typography variant="caption" color="text.secondary">{s.email}</Typography></Box> },
-          { key: 'roll_number', label: 'Student ID' }, { key: 'phone', label: 'Mobile' }, { key: 'department', label: 'Dept' }, { key: 'batch', label: 'Batch', value: (s) => bname[s.batch_id] },
-          { key: 'cgpa', label: 'CGPA' }, { key: 'backlogs', label: 'Backlogs', render: (s) => (s.backlogs ? <Chip size="small" color="warning" label={s.backlogs} /> : 0) },
-          { key: 'skills', label: 'Skills', value: (s) => (s.skills || []).join(', '), render: (s) => <Box display="flex" gap={0.5}>{(s.skills || []).slice(0, 3).map((k) => <Chip key={k} size="small" label={k} variant="outlined" />)}</Box> },
+          { key: 'full_name', label: 'Student', value: (s) => `${s.full_name} ${s.roll_number}`, render: (s) => two(s.full_name, s.roll_number, 600) },
+          { key: 'contact', label: 'Contact', value: (s) => `${s.phone || ''} ${s.email}`, render: (s) => two(s.phone || '—', s.email) },
+          { key: 'class', label: 'Class', value: (s) => `${s.department} ${bname[s.batch_id] || ''}`, render: (s) => two(s.department, bname[s.batch_id] || '—') },
+          { key: 'cgpa', label: 'CGPA', value: (s) => s.cgpa ?? '', render: (s) => two(s.cgpa ?? '—', s.backlogs ? `${s.backlogs} backlog${s.backlogs > 1 ? 's' : ''}` : 'No backlogs', 500, s.backlogs ? 'warning.main' : undefined) },
+          { key: 'skills', label: 'Skills', value: (s) => (s.skills || []).join(', '), render: (s) => words(s.skills) },
           { key: 'tier', label: 'Readiness', value: (s) => ready[s.id]?.tier || '—' },
           { key: 'status', label: 'Status', render: (s) => <StatusChip status={s.status} /> },
         ] : [
-          { key: 'full_name', label: 'Name', render: (s) => <Box><Typography variant="body2" fontWeight={600}>{s.full_name}</Typography><Typography variant="caption" color="text.secondary">{s.email}</Typography></Box> },
-          { key: 'employee_id', label: 'Employee ID' }, { key: 'designation', label: 'Designation' }, { key: 'phone', label: 'Mobile' }, { key: 'department', label: 'Dept' }, { key: 'qualification', label: 'Qualification' },
-          { key: 'subjects', label: 'Subjects', value: (s) => (s.subjects || []).join(', ') },
-          { key: 'workload', label: 'Workload', value: (s) => s.workload || 0, render: (s) => <Meter value={s.workload || 0} max={24} label={`${s.workload || 0} h`} /> },
-          { key: 'activity', label: 'Sessions · hours', value: (s) => { const a = facultyActivity(s.id); return `${a.completed}/${a.sessions} · ${a.hours} h`; } },
-          { key: 'pending', label: 'Pending', value: (s) => { const a = facultyActivity(s.id); return `${a.toMark} attendance · ${a.pendingEval} evaluations`; } },
+          { key: 'full_name', label: 'Name', value: (s) => `${s.full_name} ${s.employee_id} ${s.department} ${s.designation || ''}`, render: (s) => two(s.full_name, [s.employee_id, s.department].filter(Boolean).join(' · '), 600) },
+          { key: 'contact', label: 'Contact', value: (s) => `${s.phone || ''} ${s.email}`, render: (s) => two(s.phone || '—', s.email) },
+          { key: 'subjects', label: 'Subjects', value: (s) => (s.subjects || []).join(', '), render: (s) => words(s.subjects) },
+          { key: 'workload', label: 'Workload', value: (s) => s.workload || 0, render: (s) => { const a = facultyActivity(s.id); const due = a.toMark + a.pendingEval; return <Box minWidth={110}><Meter value={s.workload || 0} max={24} label={`${s.workload || 0} h`} /><Typography variant="caption" color={due ? 'warning.main' : 'text.secondary'} noWrap display="block" title={`${a.completed} of ${a.sessions} sessions done · ${a.toMark} attendance and ${a.pendingEval} evaluations pending`}>{due ? `${due} pending` : 'Nothing pending'}</Typography></Box>; } },
           { key: 'status', label: 'Status', render: (s) => <StatusChip status={s.status} /> },
         ]}
         actions={write ? (s) => (
           <Box display="flex" justifyContent="flex-end">
             <Tooltip title="View details"><IconButton size="small" onClick={() => setView(s)}><VisibilityOutlinedIcon fontSize="small" /></IconButton></Tooltip>
             <Tooltip title="Edit"><IconButton size="small" color="primary" onClick={() => setForm(s)}><EditIcon fontSize="small" /></IconButton></Tooltip>
-            {isStudent && <Tooltip title="Transfer batch"><IconButton size="small" onClick={() => setMove(s)}><SwapHorizIcon fontSize="small" /></IconButton></Tooltip>}
-            {!isStudent && <Tooltip title="Assign courses"><IconButton size="small" onClick={() => setAssign(s)}><MenuBookIcon fontSize="small" /></IconButton></Tooltip>}
-            <Tooltip title="History"><IconButton size="small" onClick={() => setHist(s)}><HistoryIcon fontSize="small" /></IconButton></Tooltip>
-            {s.status === 'inactive' && <Tooltip title="Archive (kept for records)"><IconButton size="small" color="error" onClick={async () => { if (await confirm({ title: `Archive ${s.full_name}?`, text: 'Hidden from lists. Records, results and certificates are kept.', ok: 'Archive', danger: true })) await run(() => archiveUser(s.id), 'Archived'); }}><ArchiveIcon fontSize="small" /></IconButton></Tooltip>}
-            {s.status === 'active'
-              ? <Tooltip title="Deactivate (data kept)"><IconButton size="small" color="warning" onClick={async () => { if (await confirm({ title: `Deactivate ${s.full_name}?`, text: 'They can no longer sign in. Their records are kept and a seat is freed.', ok: 'Deactivate', danger: true })) await run(() => setUserStatus(s.id, 'inactive'), 'Deactivated'); }}><BlockIcon fontSize="small" /></IconButton></Tooltip>
-              : <Tooltip title="Reactivate"><IconButton size="small" color="success" onClick={async () => { if (await confirm({ title: `Reactivate ${s.full_name}?`, text: 'Uses 1 licence seat.', ok: 'Reactivate' })) await run(() => setUserStatus(s.id, 'active'), 'Reactivated'); }}><PlayCircleIcon fontSize="small" /></IconButton></Tooltip>}
-            <Tooltip title="Delete"><IconButton size="small" color="error" onClick={() => remove(s)}><DeleteOutlineIcon fontSize="small" /></IconButton></Tooltip>
+            <Tooltip title="More actions"><IconButton size="small" aria-label={`More actions for ${s.full_name}`} onClick={(e) => setMore({ el: e.currentTarget, row: s })}><MoreVertIcon fontSize="small" /></IconButton></Tooltip>
           </Box>
         ) : undefined} />
+      <Menu anchorEl={more?.el} open={Boolean(more)} onClose={() => setMore(null)} anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }} transformOrigin={{ vertical: 'top', horizontal: 'right' }}>
+        {more && moreActions(more.row).map(([label, icon, color, act]) => (
+          <MenuItem key={label} onClick={() => { setMore(null); act(); }} sx={{ color }}><ListItemIcon sx={{ color: 'inherit' }}>{icon}</ListItemIcon>{label}</MenuItem>
+        ))}
+      </Menu>
 
       <FormDialog open={Boolean(form)} title={form?.id ? `Edit ${form.full_name}` : `Add ${isStudent ? 'student' : 'faculty member'}`} initial={form || {}} onClose={() => setForm(null)} onSubmit={save} maxWidth="md"
         fields={isStudent ? STUDENT_FIELDS(batches, depts) : FACULTY_FIELDS(depts)}
@@ -227,7 +290,7 @@ export default function People({ type }) {
           </DialogActions>
         </>)}
       </Dialog>
-      {write && <Typography variant="caption" color="text.secondary" display="block" mt={1.5}>CSV columns: <code>{CSV_TEMPLATE[isStudent ? 'student' : 'faculty'][0]}</code> · <Button size="small" onClick={() => downloadCsv(`${type}_template.csv`, CSV_TEMPLATE[isStudent ? 'student' : 'faculty'][0].split(','), [CSV_TEMPLATE[isStudent ? 'student' : 'faculty'][1].split(',')])}>Download template</Button></Typography>}
+      {write && <Box mt={1}><Button size="small" onClick={() => { const [head, example] = CSV_TEMPLATE[isStudent ? 'student' : 'faculty']; downloadCsv(`${type}_sample.csv`, head.split(','), [example.split(',')]); }}>Download sample file for import</Button></Box>}
     </Box>
   );
 }

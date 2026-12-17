@@ -1,6 +1,6 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { useTabParam } from '../../ui/useTabParam';
-import { Box, Button, Chip, Grid2 as Grid, Paper, Tab, Tabs, TextField, Typography } from '@mui/material';
+import { Box, Button, Chip, CircularProgress, Grid2 as Grid, Paper, Tab, Tabs, TextField, Typography } from '@mui/material';
 import SupportAgentIcon from '@mui/icons-material/SupportAgent';
 import AddIcon from '@mui/icons-material/Add';
 import CampaignIcon from '@mui/icons-material/Campaign';
@@ -13,6 +13,40 @@ import { db, rows } from '../../demo/db';
 import { platformAnnounce, raiseTicket, replyTicket } from '../../demo/lms';
 import { useAuth } from '../../auth/AuthContext';
 
+/* Reply box under a ticket. "Send reply" keeps the ticket open; "Reply & resolve" (Super Admin) sends and closes it.
+   Both need a message, show a spinner while saving and ignore a second click. The text stays if saving fails. */
+function ReplyBox({ ticket, canResolve }) {
+  const [text, setText] = useState('');
+  const [busy, setBusy] = useState(null); // 'send' | 'resolve' | null
+  const lock = useRef(false);
+  const empty = !text.trim();
+  const go = async (resolve) => {
+    if (lock.current || empty) return;
+    if (resolve && !await confirm({ title: 'Reply and resolve this ticket?', text: 'Your reply is sent and the ticket is marked Resolved.', ok: 'Reply & resolve' })) return;
+    lock.current = true; setBusy(resolve ? 'resolve' : 'send');
+    const done = await run(() => replyTicket(ticket.id, text, resolve), resolve ? 'Reply sent · ticket resolved' : 'Reply sent');
+    lock.current = false; setBusy(null);
+    if (done) setText('');
+  };
+  const spin = <CircularProgress size={16} color="inherit" />;
+  const showResolve = canResolve && ticket.status === 'open';
+  return (
+    <Box sx={{ mt: 2, pt: 2, borderTop: '1px solid', borderColor: 'divider' }}>
+      <TextField fullWidth multiline minRows={3} placeholder="Write a reply…" value={text} disabled={Boolean(busy)} onChange={(e) => setText(e.target.value)} slotProps={{ htmlInput: { 'aria-label': 'Reply message', maxLength: 2000 } }} />
+      <Box display="flex" alignItems="center" justifyContent="space-between" gap={1.5} flexWrap="wrap" mt={1.5}>
+        <Typography variant="caption" color="text.secondary" sx={{ flex: '1 1 240px', lineHeight: 1.5 }}>
+          {showResolve ? <><b>Send reply</b> keeps the ticket open. <b>Reply &amp; resolve</b> sends your message and closes the ticket.</>
+            : ticket.status === 'resolved' ? 'This ticket is resolved. Sending a reply will reopen it.' : 'Your reply is sent to the other side and the ticket stays open.'}
+        </Typography>
+        <Box display="flex" gap={1} flexWrap="wrap" sx={{ width: { xs: '100%', sm: 'auto' }, '& .MuiButton-root': { flex: { xs: '1 1 auto', sm: 'none' } } }}>
+          <Button variant={showResolve ? 'outlined' : 'contained'} disabled={empty || Boolean(busy)} onClick={() => go(false)} startIcon={busy === 'send' ? spin : null}>{busy === 'send' ? 'Sending…' : 'Send reply'}</Button>
+          {showResolve && <Button variant="contained" disabled={empty || Boolean(busy)} onClick={() => go(true)} startIcon={busy === 'resolve' ? spin : null}>{busy === 'resolve' ? 'Resolving…' : 'Reply & resolve'}</Button>}
+        </Box>
+      </Box>
+    </Box>
+  );
+}
+
 /* Module 1: support between colleges and Agnes IT Solutions, plus platform announcements */
 export default function Support() {
   useStore();
@@ -20,7 +54,6 @@ export default function Support() {
   const isSuper = role === 'super_admin';
   const [tab, setTab] = useTabParam('open');
   const [sel, setSel] = useState(null);
-  const [reply, setReply] = useState('');
   const [raise, setRaise] = useState(false);
   const [ann, setAnn] = useState({ title: '', body: '' });
   const all = isSuper ? db().tickets : rows('tickets');
@@ -49,8 +82,8 @@ export default function Support() {
           <Grid size={{ xs: 12, md: 5 }}>
             <Paper sx={{ p: 1 }}>
               {list.length ? list.map((t) => (
-                <Box key={t.id} onClick={() => setSel(t.id)} sx={{ p: 1.5, borderRadius: 2, cursor: 'pointer', bgcolor: t.id === sel ? '#EEF2FF' : 'transparent', '&:hover': { bgcolor: 'action.hover' } }}>
-                  <Box display="flex" justifyContent="space-between" gap={1}><Typography fontWeight={600}>{t.subject}</Typography><Chip size="small" label={t.priority} color={{ high: 'error', medium: 'warning', low: 'default' }[t.priority]} /></Box>
+                <Box key={t.id} onClick={() => setSel(t.id)} sx={{ p: 1.5, borderRadius: 2, cursor: 'pointer', bgcolor: t.id === sel ? 'rgba(99,102,241,.12)' : 'transparent', '&:hover': { bgcolor: 'action.hover' } }}>
+                  <Box display="flex" justifyContent="space-between" gap={1}><Typography fontWeight={600}>{t.subject}</Typography>{t.category !== 'Licence' && t.priority && <Chip size="small" label={t.priority} color={{ high: 'error', medium: 'warning', low: 'default' }[t.priority]} />}</Box>
                   <Typography variant="caption" color="text.secondary">#{t.id} · {isSuper ? `${cname(t.college_id)} · ` : ''}{t.category} · {t.created_at}</Typography>
                 </Box>)) : <Empty text="No tickets here." art="chat" />}
             </Paper>
@@ -59,14 +92,10 @@ export default function Support() {
             {cur ? (
               <Section title={cur.subject} action={<StatusChip status={cur.status} />}>
                 {cur.messages.map((m, i) => (
-                  <Box key={i} sx={{ mb: 1.5, p: 1.5, borderRadius: 2, bgcolor: m.by === 'Agnes Support' ? '#EEF2FF' : 'action.hover', ml: m.by === 'Agnes Support' ? 4 : 0, mr: m.by === 'Agnes Support' ? 0 : 4 }}>
+                  <Box key={i} sx={{ mb: 1.5, p: 1.5, borderRadius: 2, bgcolor: m.by === 'Agnes Support' ? 'rgba(99,102,241,.12)' : 'action.hover', ml: m.by === 'Agnes Support' ? 4 : 0, mr: m.by === 'Agnes Support' ? 0 : 4 }}>
                     <Typography variant="caption" fontWeight={600}>{m.by} · {m.at}</Typography><Typography variant="body2" whiteSpace="pre-wrap">{m.text}</Typography>
                   </Box>))}
-                <TextField fullWidth multiline minRows={2} placeholder="Write a reply…" value={reply} onChange={(e) => setReply(e.target.value)} sx={{ mt: 1 }} />
-                <Box display="flex" gap={1} mt={1.5} justifyContent="flex-end">
-                  {isSuper && cur.status === 'open' && <Button onClick={async () => { if (await confirm({ title: 'Resolve this ticket?', ok: 'Resolve' })) { await run(() => replyTicket(cur.id, reply, true), 'Resolved'); setReply(''); } }}>Reply & resolve</Button>}
-                  <Button variant="contained" disabled={!reply.trim()} onClick={async () => { await run(() => replyTicket(cur.id, reply, false), 'Reply sent'); setReply(''); }}>Send reply</Button>
-                </Box>
+                <ReplyBox key={cur.id} ticket={cur} canResolve={isSuper} />
               </Section>
             ) : <Paper><Empty text="Pick a ticket to see the conversation." art="chat" /></Paper>}
           </Grid>

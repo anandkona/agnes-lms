@@ -27,9 +27,23 @@ final class AuthController
             Response::error('Email and password are required', 422);
         }
 
+        $guard = new \App\Services\StudentAuthService();
+        if ($guard->isLocked($email, 'STAFF')) {
+            Response::error('Too many wrong attempts. Try again after 15 minutes, or use "Forgot password".', 429);
+        }
         $user = (new UserRepository())->findByEmail($email);
-        if (!$user || $user['status'] !== 'active' || !password_verify($password, $user['password_hash'])) {
+        /* 'invited' = a College Admin created at onboarding who has not signed in yet; the first sign-in activates the account */
+        if (!$user || !in_array($user['status'], ['active', 'invited'], true) || !password_verify($password, $user['password_hash'])) {
+            $guard->noteFailure($email, 'STAFF');
             Response::error('Invalid credentials', 401);
+        }
+        $guard->clearFailures($email, 'STAFF');
+        if ($user['user_type'] === 'student') { // only said after the right password, so it reveals nothing
+            Response::error('Students sign in with their roll number. Choose "Student" above.', 403);
+        }
+        if ($user['status'] === 'invited') {
+            Database::connection()->prepare("UPDATE users SET status = 'active' WHERE id = :id AND status = 'invited'")->execute(['id' => $user['id']]);
+            $user['status'] = 'active';
         }
 
         Auth::login($user);

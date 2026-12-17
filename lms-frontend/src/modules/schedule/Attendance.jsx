@@ -1,3 +1,4 @@
+import { ink } from '../../theme/theme';
 import React, { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Alert, Box, Button, Grid2 as Grid, IconButton, MenuItem, Paper, Tab, Tabs, TextField, ToggleButton, ToggleButtonGroup, Typography } from '@mui/material';
@@ -25,10 +26,10 @@ const STATES = ['present', 'absent', 'late', 'leave'];
 /* Faculty: simple attendance in two steps. 1) pick one of your classes from the last week (coloured like the
    timetable, marked or not yet marked); 2) mark the register: roll no., name and Present / Absent / Late / Leave. */
 const STATE_STYLE = {
-  present: { label: 'Present', short: 'P', color: '#16A34A', bg: '#DCFCE7' },
-  absent: { label: 'Absent', short: 'A', color: '#DC2626', bg: '#FEE2E2' },
-  late: { label: 'Late', short: 'L', color: '#E11D48', bg: '#FFE4E6' },
-  leave: { label: 'Leave', short: 'LV', color: '#4F46E5', bg: '#E0E7FF' },
+  present: { label: 'Present', short: 'P', color: '#16A34A', bg: 'rgba(22,163,74,.16)' },
+  absent: { label: 'Absent', short: 'A', color: '#DC2626', bg: 'rgba(239,68,68,.14)' },
+  late: { label: 'Late', short: 'L', color: '#E11D48', bg: 'rgba(244,63,94,.12)' },
+  leave: { label: 'Leave', short: 'LV', color: '#4F46E5', bg: 'rgba(99,102,241,.2)' },
 };
 function FacultyAttendance() {
   useStore();
@@ -75,7 +76,7 @@ function FacultyAttendance() {
                       sx={{ mt: 0.75, p: 1.25, borderRadius: 2, cursor: 'pointer', bgcolor: c.bg, borderLeft: `4px solid ${c.bar}`, outline: on ? `2px solid ${c.bar}` : 'none', outlineOffset: 1 }}>
                       <Box display="flex" justifyContent="space-between" gap={1} alignItems="flex-start">
                         <Typography variant="body2" fontWeight={600} lineHeight={1.35}>{splitTitle(s.title).subject}</Typography>
-                        <Box component="span" sx={{ flexShrink: 0, fontSize: 11, fontWeight: 600, px: 1, py: 0.25, borderRadius: 99, bgcolor: done ? '#DCFCE7' : '#FFFFFF', color: done ? '#15803D' : 'text.secondary', border: done ? 'none' : '1px solid', borderColor: 'divider' }}>{done ? 'Marked' : 'To mark'}</Box>
+                        <Box component="span" sx={{ flexShrink: 0, fontSize: 11, fontWeight: 600, px: 1, py: 0.25, borderRadius: 99, bgcolor: done ? 'rgba(22,163,74,.16)' : 'background.paper', color: done ? 'success.main' : 'text.secondary', border: done ? 'none' : '1px solid', borderColor: 'divider' }}>{done ? 'Marked' : 'To mark'}</Box>
                       </Box>
                       <Typography variant="caption" color="text.secondary" display="block">{timeRange(s.start, s.end)} · {bn(s.batch_id)}</Typography>
                     </Box>
@@ -103,12 +104,12 @@ function FacultyAttendance() {
                   )}
                 </Box>
                 <Box display="flex" gap={1} flexWrap="wrap" mb={1.5}>
-                  {STATES.map((st) => <Box key={st} sx={{ px: 1.25, py: 0.5, borderRadius: 99, bgcolor: STATE_STYLE[st].bg, color: STATE_STYLE[st].color, fontSize: 13, fontWeight: 600 }}>{STATE_STYLE[st].label}: {counts[st]}</Box>)}
+                  {STATES.map((st) => <Box key={st} sx={{ px: 1.25, py: 0.5, borderRadius: 99, bgcolor: STATE_STYLE[st].bg, color: (t) => ink(t, STATE_STYLE[st].color), fontSize: 13, fontWeight: 600 }}>{STATE_STYLE[st].label}: {counts[st]}</Box>)}
                 </Box>
                 {saved.length > 0 && <Alert severity="success" sx={{ mb: 1.5 }}>Attendance is saved. To change a mark, the student raises a correction request and the College Admin approves it.</Alert>}
                 {!students.length ? <Typography color="text.secondary">No active students in this batch.</Typography> : (
-                  <Box sx={{ border: '1px solid', borderColor: 'divider', borderRadius: 3, overflow: 'hidden', boxShadow: '0 4px 18px rgba(30,27,75,.08)' }}>
-                    <Box component="table" sx={{ width: '100%', borderCollapse: 'collapse' }}>
+                  <Box className="tbl-box" sx={{ border: '1px solid', borderColor: 'divider', borderRadius: 3, overflowX: 'auto', boxShadow: '0 4px 18px rgba(30,27,75,.08)' }}>
+                    <Box component="table" sx={{ width: '100%', minWidth: 560, borderCollapse: 'collapse' }}>
                       <thead>
                         <Box component="tr" sx={{ bgcolor: 'action.hover', '& th': { ...cellSx, fontSize: 13, fontWeight: 600 } }}>
                           <th style={{ width: 48 }}>#</th><th style={{ width: 150 }}>Roll No.</th><th>Student</th><th style={{ textAlign: 'right' }}>Status</th>
@@ -125,14 +126,14 @@ function FacultyAttendance() {
                               <td><Typography variant="body2">{s.full_name}</Typography></td>
                               <Box component="td" sx={{ textAlign: 'right !important' }}>
                                 {rec ? (
-                                  <Box component="span" sx={{ px: 1.25, py: 0.4, borderRadius: 99, fontSize: 13, fontWeight: 600, bgcolor: STATE_STYLE[rec.status].bg, color: STATE_STYLE[rec.status].color }}>{STATE_STYLE[rec.status].label}{rec.corrected ? ' (corrected)' : ''}</Box>
+                                  <Box component="span" sx={{ px: 1.25, py: 0.4, borderRadius: 99, fontSize: 13, fontWeight: 600, bgcolor: STATE_STYLE[rec.status].bg, color: (t) => ink(t, STATE_STYLE[rec.status].color) }}>{STATE_STYLE[rec.status].label}{rec.corrected ? ' (corrected)' : ''}</Box>
                                 ) : (
                                   <Box display="inline-flex" gap={0.5}>
                                     {STATES.map((st) => {
                                       const on = cur === st; const c = STATE_STYLE[st];
                                       return (
                                         <Box key={st} component="button" type="button" onClick={() => setMarks({ ...marks, [`${sid}:${s.id}`]: st })} aria-pressed={on} title={c.label}
-                                          sx={{ all: 'unset', cursor: 'pointer', minWidth: 62, textAlign: 'center', px: 1, py: 0.5, borderRadius: 1.5, fontSize: 13, fontWeight: 600, border: '1px solid', borderColor: on ? c.color : 'divider', bgcolor: on ? c.bg : 'transparent', color: on ? c.color : 'text.secondary', '&:focus-visible': { outline: `2px solid ${c.color}` } }}>
+                                          sx={{ all: 'unset', cursor: 'pointer', minWidth: 62, textAlign: 'center', px: 1, py: 0.5, borderRadius: 1.5, fontSize: 13, fontWeight: 600, border: '1px solid', borderColor: on ? c.color : 'divider', bgcolor: on ? c.bg : 'transparent', color: on ? (t) => ink(t, c.color) : 'text.secondary', '&:focus-visible': { outline: `2px solid ${c.color}` } }}>
                                           {c.label}
                                         </Box>
                                       );
@@ -207,7 +208,7 @@ function AttendanceAdmin() {
       {tab === 'mark' && (
         <Paper sx={{ p: 2.5 }}>
           <Box display="flex" gap={2} alignItems="center" flexWrap="wrap" mb={2}>
-            <TextField select size="small" label="Session" value={sid} onChange={(e) => setSid(e.target.value)} sx={{ minWidth: 360 }}>
+            <TextField select size="small" label="Session" value={sid} onChange={(e) => setSid(e.target.value)} sx={{ minWidth: { sm: 360 }, width: { xs: '100%', sm: 'auto' } }}>
               {sessions.map((s) => <MenuItem key={s.id} value={s.id}>{s.date} {timeRange(s.start, s.end)} · {s.title} · {batches.find((b) => b.id === s.batch_id)?.name}</MenuItem>)}
             </TextField>
             {!saved.length && students.length > 0 && <><Button onClick={() => setMarks({ ...marks, ...Object.fromEntries(students.map((s) => [`${sid}:${s.id}`, 'present'])) })}>All present</Button><Button variant="contained" onClick={save}>Save attendance</Button></>}
@@ -299,7 +300,7 @@ export function AttendanceStudent() {
               {Array.from({ length: daysIn }, (_, i) => {
                 const ds = `${month.getFullYear()}-${String(month.getMonth() + 1).padStart(2, '0')}-${String(i + 1).padStart(2, '0')}`, st = byDate[ds];
                 const bg = { present: '#4F46E5', late: '#F43F5E', leave: '#22B573', absent: '#EF4444' }[st];
-                return <Box key={ds} sx={{ py: 0.8, borderRadius: '50%', fontSize: 13, fontWeight: ds === today() ? 700 : 500, bgcolor: bg || (holidays.has(ds) ? '#ECFDF5' : 'transparent'), color: bg ? '#fff' : 'text.primary', outline: ds === today() ? '2px solid #4F46E5' : 'none' }}>{i + 1}</Box>;
+                return <Box key={ds} sx={{ py: 0.8, borderRadius: '50%', fontSize: 13, fontWeight: ds === today() ? 700 : 500, bgcolor: bg || (holidays.has(ds) ? 'rgba(16,185,129,.12)' : 'transparent'), color: bg ? '#fff' : 'text.primary', outline: ds === today() ? '2px solid #4F46E5' : 'none' }}>{i + 1}</Box>;
               })}
             </Box>
             <Box display="flex" gap={2} justifyContent="center" mt={2} flexWrap="wrap">{[['Present', '#4F46E5'], ['Late', '#F43F5E'], ['Leave', '#22B573'], ['Absent', '#EF4444']].map(([l, c]) => <Box key={l} display="flex" alignItems="center" gap={0.5}><Box sx={{ width: 10, height: 10, borderRadius: '50%', bgcolor: c }} /><Typography variant="caption">{l}</Typography></Box>)}</Box>

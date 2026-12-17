@@ -95,7 +95,7 @@ export function AssignmentsStudent() {
           <Paper sx={{ p: 1 }}>
             {shown.length ? shown.map((a) => (
               <Box key={a.id} display="flex" alignItems="center" gap={2} p={1.5} borderBottom="1px solid" borderColor="divider" flexWrap="wrap">
-                <Box sx={{ width: 52, height: 52, borderRadius: 2, bgcolor: (t) => (t.palette.mode === 'dark' ? 'rgba(79,70,229,.14)' : '#EEF2FF'), color: '#4F46E5', display: 'grid', placeItems: 'center' }}><AssignmentIcon /></Box>
+                <Box sx={{ width: 52, height: 52, borderRadius: 2, bgcolor: (t) => (t.palette.mode === 'dark' ? 'rgba(79,70,229,.14)' : 'rgba(99,102,241,.12)'), color: '#4F46E5', display: 'grid', placeItems: 'center' }}><AssignmentIcon /></Box>
                 <Box flexGrow={1} minWidth={220}><Typography fontWeight={600}>{a.title}</Typography><Typography variant="body2" color="text.secondary">{a.description}</Typography>
                   <Typography variant="caption" color="text.secondary">{find('courses', a.course_id)?.title} · due {a.due_at} · {MODE[a.mode]}{a.mine?.marks != null ? ` · ${a.mine.marks}/${a.max_marks}${a.mine.feedback ? ` — "${a.mine.feedback}"` : ''}` : ''}</Typography></Box>
                 <StatusChip status={a.state} />

@@ -1,1 +1,3 @@
 tests/.out.mjs
+tests/.rules.mjs
+lms-frontend/tests/.*.mjs

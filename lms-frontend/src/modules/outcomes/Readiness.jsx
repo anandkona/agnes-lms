@@ -9,6 +9,7 @@ import AutoAwesomeIcon from '@mui/icons-material/AutoAwesome';
 import { PolarAngleAxis, PolarGrid, PolarRadiusAxis, Radar, RadarChart, ResponsiveContainer, Bar, BarChart, CartesianGrid, Tooltip, XAxis, YAxis } from 'recharts';
 import { Meter, PageHeader, Ring, Section, StatGrid, StatusChip } from '../../ui/kit';
 import DataTable from '../../ui/DataTable';
+import { downloadResumePdf } from '../../ui/exportPdf';
 import useStore from '../../ui/useStore';
 import { confirm, run } from '../../ui/feedback';
 import { rows } from '../../demo/db';
@@ -63,7 +64,7 @@ export function ReadinessStudent() {
             <Box display="flex" gap={1} flexWrap="wrap">
               <Button variant="contained" onClick={async () => { if (await confirm({ title: 'Save your resume?', ok: 'Save' })) await run(() => saveResume(cv), 'Resume saved'); }}>Save resume</Button>
               <Button variant="outlined" startIcon={<AutoAwesomeIcon />} onClick={async () => { const t = await run(() => useAi('resume_feedback', cv.projects)); if (t) setFb(t); }}>Get AI feedback</Button>
-              <Button onClick={() => window.print()}>Print / save PDF</Button>
+              <Button onClick={() => run(() => downloadResumePdf({ name: user.full_name, email: user.email, ...cv, skills: user.skills || [] }), 'Resume PDF downloaded')}>Download PDF</Button>
             </Box>
             {fb && <Alert severity="info" sx={{ whiteSpace: 'pre-line' }}>{fb}</Alert>}
           </Box>

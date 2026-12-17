@@ -11,6 +11,7 @@ import { buildSeed, exampleSessions } from './seed';
 import { buildRbac } from './rbac';
 import { libraryQuestions } from './aiEngine';
 import api, { getCsrf } from '../services/api';
+import { recordProblem } from '../ui/validation';
 
 export const LIVE = (import.meta.env.VITE_DATA_MODE || 'live') !== 'demo';
 
@@ -239,6 +240,7 @@ export function audit(action, target) {
 
 export function insert(table, row, action) {
   const t = tenantId();
+  const problem = recordProblem(table, row, null, rows(table)); if (problem) throw new Error(problem);
   const rec = { id: nextId(table), ...(t != null && table !== 'colleges' && table !== 'plans' ? { college_id: t } : {}), ...row, created_at: now(), created_by: actor()?.id ?? null };
   db()[table].push(rec);
   audit(action || `${table}.create`, `${table}#${rec.id}`);
@@ -248,6 +250,7 @@ export function insert(table, row, action) {
 export function update(table, id, patch, action) {
   const rec = find(table, id);
   if (!rec) throw new Error('Record not found');
+  const problem = recordProblem(table, patch, rec, rows(table).filter((x) => x.id !== rec.id)); if (problem) throw new Error(problem);
   Object.assign(rec, patch, { updated_at: now() });
   audit(action || `${table}.update`, `${table}#${rec.id}`);
   persist();

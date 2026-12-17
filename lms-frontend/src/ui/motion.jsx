@@ -22,12 +22,12 @@ export function PageTransition({ children }) {
   );
 }
 
-/* Fades content up when it scrolls into view. */
+/* Fades content up once, when it first appears (never again while scrolling: fading cards in and out as the page moves looks like flicker). */
 export function Reveal({ children, delay = 0, y = 18, style }) {
   const reduce = useReducedMotion();
   return (
-    <motion.div style={style} initial={reduce ? false : { opacity: 0, y }} whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, margin: '-40px' }} transition={{ duration: 0.5, delay, ease }}>
+    <motion.div style={style} initial={reduce ? false : { opacity: 0, y }} animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.4, delay, ease }}>
       {children}
     </motion.div>
   );

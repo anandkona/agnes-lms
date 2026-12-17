@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
-  AppBar, Avatar, Badge, Box, Button, ClickAwayListener, Divider, Grow, IconButton, InputAdornment, MenuItem, Paper, Popper, Select, TextField, Toolbar, Tooltip, Typography
+  AppBar, Avatar, Badge, Box, Button, ClickAwayListener, Divider, Grow, IconButton, InputAdornment, MenuItem, Paper, Popper, Select, TextField, Toolbar, Tooltip, Typography, useMediaQuery
 } from '@mui/material';
 import MenuIcon from '@mui/icons-material/Menu';
 import MenuOpenIcon from '@mui/icons-material/MenuOpen';
@@ -9,15 +9,12 @@ import SearchIcon from '@mui/icons-material/Search';
 import NotificationsNoneIcon from '@mui/icons-material/NotificationsNone';
 import KeyboardArrowDownIcon from '@mui/icons-material/KeyboardArrowDown';
 import PersonOutlineIcon from '@mui/icons-material/PersonOutline';
-import SettingsOutlinedIcon from '@mui/icons-material/SettingsOutlined';
-import ManageAccountsOutlinedIcon from '@mui/icons-material/ManageAccountsOutlined';
 import LogoutIcon from '@mui/icons-material/Logout';
 import VerifiedOutlinedIcon from '@mui/icons-material/VerifiedOutlined';
 import CampaignOutlinedIcon from '@mui/icons-material/CampaignOutlined';
 import AlarmOutlinedIcon from '@mui/icons-material/AlarmOutlined';
 import InfoOutlinedIcon from '@mui/icons-material/InfoOutlined';
 import DoneAllIcon from '@mui/icons-material/DoneAll';
-import TuneIcon from '@mui/icons-material/Tune';
 import CloseIcon from '@mui/icons-material/Close';
 import { AnimatePresence, motion } from 'framer-motion';
 import { SIDEBAR_MINI, SIDEBAR_WIDTH } from './Sidebar';
@@ -29,14 +26,23 @@ import { currentSemester, rows, semesterChoice, semesterList, setSemester, viewS
 
 const NOTE_ICON = { announcement: [<CampaignOutlinedIcon key="a" />, '#4F46E5'], reminder: [<AlarmOutlinedIcon key="r" />, '#F43F5E'], system: [<InfoOutlinedIcon key="s" />, '#818CF8'] };
 
-/* Animated dropdown card used by every top-bar menu. */
+/* Animated dropdown card used by every top-bar menu.
+   On phones it is a fixed card across the top of the screen and the page behind it does not scroll, so it cannot drift or shake
+   while the list inside is scrolled. */
 function DropCard({ open, anchor, onClose, width = 340, children, placement = 'bottom-end' }) {
+  useEffect(() => {
+    if (!open || !window.matchMedia('(max-width:599.95px)').matches) return undefined;
+    const root = document.documentElement; const body = document.body; const was = [root.style.overflow, body.style.overflow];
+    root.style.overflow = 'hidden'; body.style.overflow = 'hidden';
+    return () => { root.style.overflow = was[0]; body.style.overflow = was[1]; };
+  }, [open]);
   return (
-    <Popper open={open} anchorEl={anchor} placement={placement} transition sx={{ zIndex: 1300 }} modifiers={[{ name: 'offset', options: { offset: [0, 10] } }]}>
+    <Popper open={open} anchorEl={anchor} placement={placement} transition sx={{ zIndex: 1300, '@media (max-width:599.95px)': { position: 'fixed !important', inset: '60px 8px auto 8px !important', transform: 'none !important', width: 'auto' } }} modifiers={[{ name: 'offset', options: { offset: [0, 10] } }]}>
       {({ TransitionProps }) => (
         <Grow {...TransitionProps} style={{ transformOrigin: placement.endsWith('start') ? 'top left' : 'top right' }} timeout={220}>
-          <Paper sx={{ width: { xs: 'calc(100vw - 24px)', sm: width }, maxWidth: width, borderRadius: 3, overflow: 'hidden', boxShadow: '0 24px 60px rgba(30,27,75,.18)', border: '1px solid #E5EAF2' }}>
-            <ClickAwayListener onClickAway={onClose}><Box>{children}</Box></ClickAwayListener>
+          <Paper sx={{ width: { xs: '100%', sm: width }, maxWidth: { xs: 'none', sm: width }, borderRadius: 3, overflow: 'hidden', display: 'flex', flexDirection: 'column', maxHeight: { xs: 'calc(100dvh - 76px)', sm: 'none' },
+            boxShadow: '0 24px 60px rgba(30,27,75,.18)', border: '1px solid', borderColor: 'divider', bgcolor: 'background.paper' }}>
+            <ClickAwayListener onClickAway={onClose}><Box sx={{ display: 'flex', flexDirection: 'column', minHeight: 0, overflow: 'hidden' }}>{children}</Box></ClickAwayListener>
           </Paper>
         </Grow>
       )}
@@ -114,19 +120,19 @@ export default function Topbar({ onMenuClick, onToggleSidebar, collapsed, search
   const [active, setActive] = useState(0);
   useEffect(() => setActive(0), [search, filter]);
 
+  const phone = useMediaQuery('(max-width:599.95px)');
   const width = collapsed ? SIDEBAR_MINI : SIDEBAR_WIDTH;
   const profilePath = `${base}/profile`;
-  const settingsPath = role === 'student' ? '/settings' : `${base}/profile?tab=settings`;
 
   return (
     <AppBar position="fixed" elevation={0}
       sx={{
-        background: (t) => (t.palette.mode === 'dark' ? '#15133A' : '#FFFFFF'),
-        color: 'text.primary', borderBottom: (t) => `1px solid ${t.palette.mode === 'dark' ? '#1E1B4B' : '#E5E7EF'}`,
+        background: (t) => (t.palette.mode === 'dark' ? '#161729' : '#FFFFFF'),
+        color: 'text.primary', borderBottom: (t) => `1px solid ${t.palette.mode === 'dark' ? '#2A2C45' : '#E4E7F1'}`,
         width: { md: `calc(100% - ${width}px)` }, ml: { md: `${width}px` },
       }}>
       <Toolbar sx={{ justifyContent: 'space-between', gap: { xs: 1, sm: 1.5 }, minHeight: { xs: 56, sm: 64 }, px: { xs: 1.5, sm: 2 } }}>
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexGrow: 1, maxWidth: 480, minWidth: 0 }}>
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexGrow: 1, flexShrink: 1, maxWidth: { xs: 'none', sm: 480 }, minWidth: 0 }}>
           <IconButton onClick={onMenuClick} sx={{ display: { md: 'none' } }} aria-label="Open menu"><MenuIcon /></IconButton>
           <Tooltip title={collapsed ? 'Expand menu' : 'Collapse menu'}>
             <IconButton onClick={onToggleSidebar} sx={{ display: { xs: 'none', md: 'inline-flex' }, color: 'text.secondary' }} aria-label="Toggle menu">
@@ -145,37 +151,18 @@ export default function Topbar({ onMenuClick, onToggleSidebar, collapsed, search
                 if (e.key === 'Enter' && hits[active]) go(hits[active].path);
                 if (e.key === 'Escape') { setSearchOpen(false); e.target.blur(); }
               }}
-              placeholder={filter === 'all' ? 'Search pages, people, courses…' : `Search ${filterLabel.toLowerCase()}…`}
+              placeholder={phone ? 'Search…' : filter === 'all' ? 'Search pages, people, courses…' : `Search ${filterLabel.toLowerCase()}…`}
               InputProps={{ startAdornment: <InputAdornment position="start"><SearchIcon fontSize="small" sx={{ color: 'text.secondary' }} /></InputAdornment>,
                 endAdornment: (
                   <InputAdornment position="end" sx={{ gap: 0.25 }}>
                     {search && <IconButton size="small" aria-label="Clear search" onClick={() => { onSearchChange?.(''); searchInput.current?.focus(); }}><CloseIcon sx={{ fontSize: 16 }} /></IconButton>}
-                    <Tooltip title="Filter results">
-                      <Button size="small" onClick={() => { setSearchOpen(true); searchInput.current?.focus(); }} startIcon={<TuneIcon sx={{ fontSize: '16px !important' }} />}
-                        sx={{ display: { xs: 'none', sm: 'inline-flex' }, minHeight: 26, height: 26, px: 1, borderRadius: 4, fontSize: 12, fontWeight: 500, color: filter === 'all' ? 'text.secondary' : '#4F46E5', bgcolor: filter === 'all' ? 'transparent' : 'rgba(79,70,229,.1)', display: { xs: 'none', sm: 'inline-flex' } }}>
-                        {filterLabel === 'All' ? 'Filter' : filterLabel}
-                      </Button>
-                    </Tooltip>
                   </InputAdornment>
                 ) }}
               sx={{ '& .MuiOutlinedInput-root': { borderRadius: 6, bgcolor: (t) => (t.palette.mode === 'dark' ? 'rgba(255,255,255,.08)' : 'rgba(255,255,255,.85)'), transition: 'box-shadow .2s, background-color .2s', '& fieldset': { borderColor: (th) => (th.palette.mode === 'dark' ? 'rgba(165,180,252,.35)' : '#B8BFD8'), borderWidth: 1 }, '&:hover fieldset': { borderColor: '#4F46E5' }, '&.Mui-focused': { bgcolor: 'background.paper', boxShadow: '0 0 0 4px rgba(79,70,229,.12)' } } }}
             />
           </Box>
           <DropCard open={searchOpen} anchor={searchBox.current} onClose={(e) => { if (!searchBox.current?.contains(e.target)) setSearchOpen(false); }} width={420} placement="bottom-start">
-            {/* filter chips */}
-            <Box sx={{ display: 'flex', gap: 0.75, flexWrap: 'wrap', px: 1.5, pt: 1.5, pb: 1, borderBottom: '1px solid', borderColor: 'divider' }}>
-              {[{ key: 'all', label: 'All' }, ...GROUPS].map((g) => {
-                const on = filter === g.key;
-                return (
-                  <Box key={g.key} component="button" type="button" onClick={() => { setFilter(g.key); searchInput.current?.focus(); }}
-                    sx={{ all: 'unset', cursor: 'pointer', fontSize: 12.5, fontWeight: 500, px: 1.25, py: 0.4, borderRadius: 4, border: '1px solid', transition: 'all .15s',
-                      borderColor: on ? '#4F46E5' : 'divider', bgcolor: on ? '#4F46E5' : 'transparent', color: on ? '#fff' : 'text.secondary', '&:hover': { borderColor: '#4F46E5', color: on ? '#fff' : '#4F46E5' } }}>
-                    {g.label}
-                  </Box>
-                );
-              })}
-            </Box>
-            <Box sx={{ p: 0.75, maxHeight: 420, overflowY: 'auto' }}>
+            <Box sx={{ p: 0.75, maxHeight: { xs: 'calc(100dvh - 140px)', sm: 420 }, overflowY: 'auto', overscrollBehavior: 'contain' }}>
               {hitGroups.length ? hitGroups.map((g) => (
                 <Box key={g.key}>
                   <Typography sx={{ px: 1.25, pt: 1, pb: 0.25, fontSize: 11, fontWeight: 600, color: 'text.secondary', textTransform: 'uppercase', letterSpacing: '.06em' }}>{!search && filter === 'all' ? 'Quick jump' : g.label}</Typography>
@@ -206,7 +193,7 @@ export default function Topbar({ onMenuClick, onToggleSidebar, collapsed, search
                 <Select size="small" value={isCurrent ? 'current' : String(choice)} onChange={(e) => setSemester(e.target.value)}
                   renderValue={(v) => (v === 'current' ? `Current · ${cur?.name || 'Semester'}` : `Viewing ${sel?.name}`)}
                   sx={{ display: { xs: 'none', md: 'inline-flex' }, borderRadius: 2.5, fontSize: 13, fontWeight: 500, '& .MuiSelect-select': { py: 0.8 },
-                    ...(isCurrent ? {} : { bgcolor: '#FFE4E6', color: '#92400E', '& .MuiOutlinedInput-notchedOutline': { borderColor: '#F43F5E' } }) }}>
+                    ...(isCurrent ? {} : { bgcolor: 'rgba(244,63,94,.12)', color: '#92400E', '& .MuiOutlinedInput-notchedOutline': { borderColor: '#F43F5E' } }) }}>
                   <MenuItem value="current" sx={{ fontSize: 13.5, display: 'block' }}>Current semester{cur ? ` (${cur.name})` : ''}{cur?.starts_at && <Typography component="span" display="block" sx={{ fontSize: 11.5, color: 'text.secondary' }}>{cur.starts_at} to {cur.ends_at}</Typography>}</MenuItem>
                   {semesterList().filter((s) => s.id !== cur?.id).map((s) => (
                     <MenuItem key={s.id} value={String(s.id)} sx={{ fontSize: 13.5, display: 'block' }}>{s.name}{s.status === 'upcoming' ? ' · upcoming' : s.status === 'closed' ? ' · past' : ''}{s.starts_at && <Typography component="span" display="block" sx={{ fontSize: 11.5, color: 'text.secondary' }}>{s.starts_at} to {s.ends_at}</Typography>}</MenuItem>
@@ -215,13 +202,15 @@ export default function Topbar({ onMenuClick, onToggleSidebar, collapsed, search
             );
           })()}
 
-          {demo && <Typography variant="caption" sx={{ display: { xs: 'none', lg: 'block' }, px: 1, py: 0.3, borderRadius: 99, bgcolor: '#FFE4E6', color: '#92400E', fontWeight: 600 }}>Demo mode</Typography>}
+          {demo && <Typography variant="caption" sx={{ display: { xs: 'none', lg: 'block' }, px: 1, py: 0.3, borderRadius: 99, bgcolor: 'rgba(244,63,94,.12)', color: '#92400E', fontWeight: 600 }}>Demo mode</Typography>}
 
-          <Tooltip title="Notifications">
-            <IconButton ref={notesRef} onClick={() => setMenu(menu === 'notes' ? null : 'notes')} aria-label="Notifications"
-              sx={{ bgcolor: menu === 'notes' ? 'rgba(79,70,229,.1)' : 'transparent' }}>
-              <Badge badgeContent={unread} color="error" max={9}>
-                <motion.span key={unread} animate={unread ? { rotate: [0, -14, 12, -8, 0] } : {}} transition={{ duration: 0.7 }} style={{ display: 'grid' }}><NotificationsNoneIcon /></motion.span>
+          <Tooltip title={menu === 'notes' ? '' : 'Notifications'}>
+            <IconButton ref={notesRef} onClick={() => setMenu(menu === 'notes' ? null : 'notes')} aria-label={unread ? `Notifications, ${unread} unread` : 'Notifications'}
+              sx={{ width: { xs: 40, sm: 44 }, height: { xs: 40, sm: 44 }, borderRadius: '12px', border: '1px solid', borderColor: 'divider', color: 'text.primary', flexShrink: 0,
+                bgcolor: menu === 'notes' ? 'action.hover' : 'background.paper', '&:hover': { bgcolor: 'action.hover' } }}>
+              <Badge variant="dot" invisible={!unread} overlap="circular"
+                sx={{ '& .MuiBadge-dot': { width: 9, height: 9, minWidth: 9, borderRadius: '50%', bgcolor: '#E11D48', border: '2px solid', borderColor: 'background.paper', top: 3, right: 3 } }}>
+                <motion.span key={unread} animate={unread ? { rotate: [0, -14, 12, -8, 0] } : {}} transition={{ duration: 0.7 }} style={{ display: 'grid' }}><NotificationsNoneIcon sx={{ fontSize: 22 }} /></motion.span>
               </Badge>
             </IconButton>
           </Tooltip>
@@ -231,7 +220,7 @@ export default function Topbar({ onMenuClick, onToggleSidebar, collapsed, search
               {unread > 0 && <Box sx={{ px: 1, borderRadius: 99, bgcolor: '#4F46E5', color: '#fff', fontSize: 12, fontWeight: 600 }}>{unread} new</Box>}
               <Tooltip title="Mark all as read"><span><IconButton size="small" disabled={!unread} onClick={() => markAllRead()}><DoneAllIcon fontSize="small" /></IconButton></span></Tooltip>
             </Box>
-            <Box sx={{ maxHeight: 340, overflowY: 'auto' }}>
+            <Box sx={{ maxHeight: { xs: 'calc(100dvh - 190px)', sm: 340 }, overflowY: 'auto', overscrollBehavior: 'contain' }}>
               <AnimatePresence initial={false}>
                 {notes.slice(0, 6).map((n, i) => {
                   const [ic, c] = NOTE_ICON[n.type] || NOTE_ICON.system;
@@ -239,7 +228,7 @@ export default function Topbar({ onMenuClick, onToggleSidebar, collapsed, search
                   return (
                     <Box key={n.id} component={motion.div} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.04 }}
                       onClick={() => markRead(n.id)}
-                      sx={{ display: 'flex', gap: 1.25, px: 2, py: 1.25, cursor: 'pointer', borderBottom: '1px solid #F1F4F9', bgcolor: isNew ? 'rgba(79,70,229,.04)' : 'transparent', '&:hover': { bgcolor: (t) => (t.palette.mode === 'dark' ? 'rgba(255,255,255,.05)' : '#F8FAFF') } }}>
+                      sx={{ display: 'flex', gap: 1.25, px: 2, py: 1.25, cursor: 'pointer', borderBottom: '1px solid #F1F4F9', bgcolor: isNew ? 'rgba(79,70,229,.04)' : 'transparent', '&:hover': { bgcolor: (t) => (t.palette.mode === 'dark' ? 'rgba(255,255,255,.05)' : 'rgba(99,102,241,.06)') } }}>
                       <Box sx={{ width: 34, height: 34, borderRadius: 2, flexShrink: 0, display: 'grid', placeItems: 'center', bgcolor: `${c}1a`, color: c, '& svg': { fontSize: 18 } }}>{ic}</Box>
                       <Box sx={{ minWidth: 0, flexGrow: 1 }}>
                         <Typography noWrap fontSize={13.5} fontWeight={isNew ? 600 : 500}>{n.title}</Typography>
@@ -258,13 +247,12 @@ export default function Topbar({ onMenuClick, onToggleSidebar, collapsed, search
 
           <Box ref={profileRef} onClick={() => setMenu(menu === 'profile' ? null : 'profile')} role="button" tabIndex={0} aria-label="Account menu"
             onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') setMenu('profile'); }}
-            sx={{ display: 'flex', alignItems: 'center', gap: 1, cursor: 'pointer', pl: 0.5, pr: { xs: 0.5, sm: 1.25 }, py: 0.5, borderRadius: 99, bgcolor: 'background.paper',
-              border: '1.5px solid', borderColor: menu === 'profile' ? 'primary.main' : 'rgba(79,70,229,.28)', boxShadow: menu === 'profile' ? '0 0 0 3px rgba(79,70,229,.12)' : '0 1px 3px rgba(30,27,75,.06)',
-              transition: 'all .2s', '&:hover': { borderColor: 'primary.main', boxShadow: '0 0 0 3px rgba(79,70,229,.10)' }, '&:focus-visible': { outline: 'none', borderColor: 'primary.main', boxShadow: '0 0 0 3px rgba(79,70,229,.2)' } }}>
-            <Avatar sx={{ width: 34, height: 34, fontSize: 14, fontWeight: 600, bgcolor: '#4F46E5' }}>{name[0]}</Avatar>
+            sx={{ display: 'flex', alignItems: 'center', gap: 1.25, cursor: 'pointer', pl: 0.5, pr: { xs: 0.5, sm: 1 }, py: 0.5, borderRadius: '12px', border: '1px solid transparent', transition: 'background-color .15s, border-color .15s',
+              bgcolor: menu === 'profile' ? 'action.hover' : 'transparent', '&:hover': { bgcolor: 'action.hover' }, '&:focus-visible': { outline: 'none', borderColor: 'primary.main' } }}>
+            <Avatar sx={{ width: 40, height: 40, fontSize: 15, fontWeight: 600, color: '#fff', background: 'linear-gradient(135deg, #6366F1, #A78BFA)' }}>{name[0]}</Avatar>
             <Box sx={{ display: { xs: 'none', sm: 'block' } }}>
-              <Typography variant="body2" fontWeight={600} lineHeight={1.2}>{name.split(' ')[0]}</Typography>
-              <Typography variant="caption" color="text.secondary" lineHeight={1.2} display="block">{ROLE_LABELS[role] || ''}</Typography>
+              <Typography variant="body2" fontWeight={600} lineHeight={1.25} noWrap sx={{ maxWidth: 150 }}>{name}</Typography>
+              <Typography variant="caption" color="text.secondary" lineHeight={1.25} display="block">{ROLE_LABELS[role] || ''}</Typography>
             </Box>
             <KeyboardArrowDownIcon fontSize="small" sx={{ display: { xs: 'none', sm: 'block' }, color: 'text.secondary', transition: 'transform .25s', transform: menu === 'profile' ? 'rotate(180deg)' : 'none' }} />
           </Box>
@@ -280,8 +268,6 @@ export default function Topbar({ onMenuClick, onToggleSidebar, collapsed, search
             <Box sx={{ p: 0.75 }}>
               {[
                 [<PersonOutlineIcon key="p" />, 'My profile', '#4F46E5', () => navigate(profilePath)],
-                [<ManageAccountsOutlinedIcon key="a" />, 'Account', '#6366F1', () => navigate(`${profilePath}?tab=account`)],
-                [<SettingsOutlinedIcon key="s" />, 'Settings', '#818CF8', () => navigate(settingsPath)],
                 ...(role !== 'super_admin' ? [[<VerifiedOutlinedIcon key="v" />, 'Verify a certificate', '#10B981', () => navigate(`${base}/verify`)]] : []),
               ].map(([ic, label, c, fn], i) => (
                 <MenuItem key={label} onClick={() => { setMenu(null); fn(); }} sx={{ borderRadius: 2, gap: 1.25, py: 0.9, animation: `dropIn .25s ${i * 0.04}s both`, '&:hover .mi': { transform: 'translateX(2px) scale(1.08)' } }}>
@@ -291,7 +277,7 @@ export default function Topbar({ onMenuClick, onToggleSidebar, collapsed, search
               ))}
               <Divider sx={{ my: 0.5 }} />
               <MenuItem onClick={() => { setMenu(null); onLogout?.(); }} sx={{ borderRadius: 2, gap: 1.25, py: 0.9, color: 'error.main' }}>
-                <Box sx={{ width: 30, height: 30, borderRadius: 2, display: 'grid', placeItems: 'center', bgcolor: '#FEE2E2', '& svg': { fontSize: 18 } }}><LogoutIcon /></Box>
+                <Box sx={{ width: 30, height: 30, borderRadius: 2, display: 'grid', placeItems: 'center', bgcolor: 'rgba(239,68,68,.14)', '& svg': { fontSize: 18 } }}><LogoutIcon /></Box>
                 <Typography fontSize={14}>Log out</Typography>
               </MenuItem>
             </Box>

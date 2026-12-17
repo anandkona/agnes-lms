@@ -29,7 +29,7 @@ export default function ExamCard({ exam }) {
       <Box display="flex" alignItems="center" gap={1.5}>
         <Paper
           elevation={0}
-          sx={{ width: 48, py: 0.7, textAlign: 'center', bgcolor: (t) => (t.palette.mode === 'dark' ? 'rgba(79,70,229,.14)' : '#EEF2FF'), borderColor: '#DCD0FF', borderRadius: 2 }}
+          sx={{ width: 48, py: 0.7, textAlign: 'center', bgcolor: (t) => (t.palette.mode === 'dark' ? 'rgba(79,70,229,.14)' : 'rgba(99,102,241,.12)'), borderColor: '#DCD0FF', borderRadius: 2 }}
         >
           <Typography variant="caption" display="block" fontWeight={600} color={COLORS.primary} lineHeight={1}>{exam.month}</Typography>
           <Typography variant="subtitle1" fontWeight={600} color={COLORS.navy} lineHeight={1.2}>{exam.day}</Typography>

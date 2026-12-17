@@ -20,7 +20,8 @@ export function toEmbedUrl(url = '') {
   } catch { return url; }
 }
 
-function Frame({ src, srcDoc, title, height }) {
+/* plain: no sandbox. Only for our own PDF files from the API (Chrome refuses to draw a PDF inside a sandboxed frame). */
+function Frame({ src, srcDoc, title, height, plain = false }) {
   const [loaded, setLoaded] = useState(false);
   return (
     <Box sx={{ position: 'relative', height, bgcolor: '#1E1B4B', borderRadius: 'inherit', overflow: 'hidden' }}>
@@ -34,7 +35,7 @@ function Frame({ src, srcDoc, title, height }) {
         initial={{ opacity: 0 }}
         animate={{ opacity: loaded ? 1 : 0 }}
         transition={{ duration: 0.35 }}
-        sandbox={srcDoc ? 'allow-same-origin' : 'allow-scripts allow-same-origin allow-popups allow-forms allow-presentation'}
+        sandbox={plain ? undefined : srcDoc ? 'allow-same-origin' : 'allow-scripts allow-same-origin allow-popups allow-forms allow-presentation'}
         allow="accelerometer; autoplay; clipboard-write; encrypted-media; picture-in-picture; fullscreen"
         allowFullScreen
         referrerPolicy="strict-origin-when-cross-origin"
@@ -69,12 +70,12 @@ export function IframeModal({ open, onClose, src, srcDoc, title }) {
 }
 
 /* Inline viewer with a "pop out" button that opens the same content in the modal. */
-export default function IframeViewer({ src, srcDoc, title = 'Viewer', height = 360 }) {
+export default function IframeViewer({ src, srcDoc, title = 'Viewer', height = 360, plain = false }) {
   const [full, setFull] = useState(false);
   const embed = srcDoc ? undefined : toEmbedUrl(src);
   return (
     <Box sx={{ position: 'relative', '&:hover .pop': { opacity: 1, transform: 'translateY(0)' } }}>
-      <Frame src={embed} srcDoc={srcDoc} title={title} height={height} />
+      <Frame src={embed} srcDoc={srcDoc} title={title} height={height} plain={plain} />
       <Tooltip title="Pop out">
         <IconButton className="pop" onClick={() => setFull(true)} sx={{ position: 'absolute', top: 10, right: 10, bgcolor: 'rgba(30,27,75,.75)', color: '#fff', opacity: 0, transform: 'translateY(-6px)', transition: 'all .25s', '&:hover': { bgcolor: '#4F46E5' } }}>
           <OpenInFullIcon fontSize="small" />

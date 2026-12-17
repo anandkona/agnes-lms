@@ -189,13 +189,13 @@ function AccountTab({ u }) {
   ];
 
   return (
-    <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', lg: '1fr 1fr' }, gap: 2, alignItems: 'start' }}>
+    <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'minmax(0, 1fr)', lg: '1fr 1fr' }, gap: 2, alignItems: 'start' }}>
       <Paper sx={{ ...card, mb: 0 }}>
         <Box display="flex" alignItems="center" justifyContent="space-between" gap={1} mb={1.5}>
           <Typography variant="h6" fontSize={17}>Sign-in details</Typography>
           <Button variant="contained" startIcon={<EditIcon />} onClick={changeEmail}>Change email</Button>
         </Box>
-        <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' }, columnGap: 3, rowGap: 1.5 }}>
+        <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'minmax(0, 1fr)', sm: '1fr 1fr' }, columnGap: 3, rowGap: 1.5 }}>
           {info.map(([l, v]) => (
             <Box key={l} minWidth={0}><Typography sx={{ fontSize: 12, color: 'text.secondary' }}>{l}</Typography><Typography sx={{ fontSize: 14, mt: 0.25, textTransform: l === 'Account status' ? 'capitalize' : 'none', overflowWrap: 'anywhere' }}>{v}</Typography></Box>
           ))}
@@ -262,7 +262,7 @@ function SettingsTab() {
 
   return (
     <Box>
-      <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', lg: '1fr 1fr' }, gap: 2, alignItems: 'start' }}>
+      <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'minmax(0, 1fr)', lg: '1fr 1fr' }, gap: 2, alignItems: 'start' }}>
         <Paper sx={{ ...card, mb: 0 }}>
           <Typography variant="h6" fontSize={17} mb={1}>Where to notify me</Typography>
           {CHANNELS.map(([k, l, h, locked]) => row(k, l, h, locked))}

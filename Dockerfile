@@ -1,0 +1,29 @@
+# Agnes CRT & LMS: the PHP 8.3 API (Apache). The React website is deployed separately (see DEPLOY.md).
+FROM php:8.3-apache
+
+# PostgreSQL driver for PHP (Neon). curl, mbstring and openssl are already part of this image.
+RUN apt-get update && apt-get install -y --no-install-recommends libpq-dev \
+    && docker-php-ext-install pdo_pgsql pgsql \
+    && a2enmod rewrite headers \
+    && rm -rf /var/lib/apt/lists/*
+
+# only public/ is reachable from the web; the rest of the code stays outside the document root
+ENV APACHE_DOCUMENT_ROOT=/var/www/html/public
+RUN sed -ri "s#/var/www/html#${APACHE_DOCUMENT_ROOT}#g" /etc/apache2/sites-available/*.conf /etc/apache2/apache2.conf /etc/apache2/conf-available/*.conf \
+    && printf '<Directory ${APACHE_DOCUMENT_ROOT}>\n  AllowOverride All\n  Require all granted\n</Directory>\n' > /etc/apache2/conf-available/agnes.conf \
+    && a2enconf agnes
+
+# production PHP settings: no error text sent to the browser, sensible upload size for lesson files
+RUN { echo 'display_errors=Off'; echo 'log_errors=On'; echo 'upload_max_filesize=25M'; echo 'post_max_size=26M'; echo 'expose_php=Off'; echo 'session.cookie_httponly=1'; } > /usr/local/etc/php/conf.d/agnes.ini
+
+WORKDIR /var/www/html
+COPY app ./app
+COPY config ./config
+COPY database ./database
+COPY public ./public
+COPY routes ./routes
+RUN mkdir -p storage/logs storage/cache storage/sessions storage/materials storage/submissions storage/certificates \
+    && chown -R www-data:www-data storage
+
+# Render, Railway and Fly give the port in $PORT; Apache listens on it
+CMD ["bash", "-c", "sed -ri \"s/Listen 80/Listen ${PORT:-80}/; s/:80>/:${PORT:-80}>/\" /etc/apache2/ports.conf /etc/apache2/sites-available/000-default.conf && apache2-foreground"]

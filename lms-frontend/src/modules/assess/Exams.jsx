@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTabParam } from '../../ui/useTabParam';
 import { useNavigate, useParams } from 'react-router-dom';
-import { Alert, Box, Button, Checkbox, Chip, FormControlLabel, Grid2 as Grid, IconButton, LinearProgress, Paper, Radio, RadioGroup, Tab, Tabs, TextField, Typography } from '@mui/material';
+import { Alert, Box, Button, Checkbox, Chip, FormControlLabel, Grid2 as Grid, IconButton, LinearProgress, MenuItem, Paper, Radio, RadioGroup, Tab, Tabs, TextField, Typography } from '@mui/material';
 import QuizIcon from '@mui/icons-material/Quiz';
 import TimerIcon from '@mui/icons-material/Timer';
 import HourglassBottomIcon from '@mui/icons-material/HourglassBottom';
@@ -48,7 +48,11 @@ export function ExamCenter() {
   const results = rows('attempts').filter((t) => t.student_id === user.id && t.status !== 'in_progress');
   const released = results.filter((t) => find('assessments', t.assessment_id)?.results_released);
   const avg = released.length ? Math.round(released.reduce((s, t) => s + t.score / t.max_score, 0) / released.length * 100) : 0;
-  const shown = tab === 'upcoming' ? upcoming : past;
+  const [fType, setFType] = useState('');
+  const [fCourse, setFCourse] = useState('');
+  const [fResult, setFResult] = useState('');
+  const courseIds = [...new Set(list.map((a) => a.course_id))];
+  const shown = (tab === 'upcoming' ? upcoming : past).filter((a) => (!fType || a.type === fType) && (!fCourse || String(a.course_id) === String(fCourse)) && (!fResult || (fResult === 'released' ? a.results_released : !a.results_released)));
 
   const begin = async (a) => {
     const warn = (rows('college_settings')[0] || {}).tab_switch_warnings ?? 3;
@@ -67,6 +71,12 @@ export function ExamCenter() {
       <Grid container spacing={2}>
         <Grid size={{ xs: 12, lg: 8 }}>
           <Paper sx={{ mb: 2, px: 1 }}><Tabs value={tab} onChange={(e, v) => setTab(v)}><Tab value="upcoming" label={`Upcoming exams (${upcoming.length})`} /><Tab value="past" label={`Past exams (${past.length})`} /><Tab value="results" label="Results" onClick={() => navigate('/results')} /></Tabs></Paper>
+          <Box display="flex" gap={1.5} flexWrap="wrap" mb={2}>
+            <TextField select size="small" label="Type" value={fType} onChange={(e) => setFType(e.target.value)} sx={{ minWidth: 150, flex: '1 1 140px', maxWidth: 200 }}><MenuItem value="">All</MenuItem>{[['quiz', 'Quiz'], ['mock', 'Mock test'], ['exam', 'Exam']].map(([v, l]) => <MenuItem key={v} value={v}>{l}</MenuItem>)}</TextField>
+            <TextField select size="small" label="Course" value={fCourse} onChange={(e) => setFCourse(e.target.value)} sx={{ minWidth: 170, flex: '1 1 160px', maxWidth: 260 }}><MenuItem value="">All</MenuItem>{courseIds.map((id) => <MenuItem key={id} value={id}>{find('courses', id)?.title || `Course ${id}`}</MenuItem>)}</TextField>
+            <TextField select size="small" label="Result" value={fResult} onChange={(e) => setFResult(e.target.value)} sx={{ minWidth: 150, flex: '1 1 140px', maxWidth: 200 }}><MenuItem value="">All</MenuItem><MenuItem value="released">Released</MenuItem><MenuItem value="pending">Not released</MenuItem></TextField>
+            {(fType || fCourse || fResult) && <Button size="small" onClick={() => { setFType(''); setFCourse(''); setFResult(''); }}>Clear</Button>}
+          </Box>
           <Paper sx={{ p: 1 }}>
             {shown.length ? shown.map((a) => (
               <Box key={a.id} display="flex" alignItems="center" gap={2} p={1.5} borderBottom="1px solid" borderColor="divider" flexWrap="wrap">
@@ -76,9 +86,9 @@ export function ExamCenter() {
                   <Typography variant="body2" color="text.secondary" display="flex" gap={2} flexWrap="wrap"><span>⏱ {time12(a.start_at.slice(11))} – {dateTime12(a.end_at)}</span><span>⌛ {a.duration} min</span><span>{a.question_ids.length} questions</span><span>Attempts {a.used}/{a.attempts_allowed}</span></Typography>
                 </Box>
                 <Chip icon={<LaptopIcon />} label="Online exam" size="small" color="primary" variant="outlined" />
-                {a.canStart ? <Button variant="contained" onClick={() => begin(a)}>{myAttempts(a.id, user.id).some((t) => t.status === 'in_progress') ? 'Resume exam' : '▶ Start exam'}</Button>
-                  : a.notYet ? <Button variant="outlined" disabled>Opens {dateTime12(a.start_at)}</Button>
-                    : a.results_released ? <Button variant="outlined" onClick={() => navigate('/results')}>View result</Button> : <StatusChip status={a.used ? 'submitted' : a.status} label={a.used ? 'Submitted · result pending' : undefined} />}
+                {a.canStart ? <Button size="small" variant="contained" onClick={() => begin(a)}>{myAttempts(a.id, user.id).some((t) => t.status === 'in_progress') ? 'Resume exam' : '▶ Start exam'}</Button>
+                  : a.notYet ? <Button size="small" variant="outlined" disabled>Opens {dateTime12(a.start_at)}</Button>
+                    : a.results_released ? <Button size="small" variant="outlined" onClick={() => navigate('/results')}>View result</Button> : <StatusChip status={a.used ? 'submitted' : a.status} label={a.used ? 'Submitted · result pending' : undefined} />}
               </Box>
             )) : <Empty text={tab === 'upcoming' ? 'No upcoming exams.' : 'No past exams.'} art="laptop" />}
           </Paper>
@@ -202,7 +212,7 @@ export function ExamRunner() {
             <Typography variant="h6" my={1.5}>{q.prompt}</Typography>
             {['mcq', 'truefalse'].includes(q.question_type) && (
               <RadioGroup value={answers[q.id]?.[0] ?? ''} onChange={(e) => setAns([Number(e.target.value)])}>
-                {q.options.map((o, i) => <FormControlLabel key={i} value={i} control={<Radio />} label={o} sx={{ border: '1px solid', borderColor: answers[q.id]?.[0] === i ? 'primary.main' : 'divider', borderRadius: 2, mx: 0, mb: 1, pr: 2, bgcolor: answers[q.id]?.[0] === i ? '#EEF2FF' : 'transparent' }} />)}
+                {q.options.map((o, i) => <FormControlLabel key={i} value={i} control={<Radio />} label={o} sx={{ border: '1px solid', borderColor: answers[q.id]?.[0] === i ? 'primary.main' : 'divider', borderRadius: 2, mx: 0, mb: 1, pr: 2, bgcolor: answers[q.id]?.[0] === i ? 'rgba(99,102,241,.12)' : 'transparent' }} />)}
               </RadioGroup>
             )}
             {q.question_type === 'multi' && q.options.map((o, i) => {
@@ -228,8 +238,8 @@ export function ExamRunner() {
             <Box display="grid" gridTemplateColumns="repeat(5,1fr)" gap={1}>
               {paper.map((x, i) => { const v = answers[x.id]; const ok = v != null && v !== '' && !(Array.isArray(v) && !v.length);
                 const head = x.section && (i === 0 || paper[i - 1].section !== x.section) ? <Typography key={`h${i}`} variant="caption" fontWeight={600} color="primary" sx={{ gridColumn: '1 / -1', mt: i ? 1 : 0 }}>{x.section}</Typography> : null;
-                if (head) return [head, <IconButton key={x.id} onClick={() => setCur(i)} sx={{ borderRadius: 2, fontSize: 14, fontWeight: 600, border: '1px solid', borderColor: i === cur ? 'primary.main' : 'divider', bgcolor: i === cur ? 'primary.main' : ok ? '#ECFDF5' : 'transparent', color: i === cur ? '#fff' : ok ? 'success.main' : 'text.secondary' }}>{i + 1}</IconButton>];
-                return <IconButton key={x.id} onClick={() => setCur(i)} sx={{ borderRadius: 2, fontSize: 14, fontWeight: 600, border: '1px solid', borderColor: i === cur ? 'primary.main' : 'divider', bgcolor: i === cur ? 'primary.main' : ok ? '#ECFDF5' : 'transparent', color: i === cur ? '#fff' : ok ? 'success.main' : 'text.secondary', '&:hover': { bgcolor: i === cur ? 'primary.dark' : 'action.hover' } }}>{i + 1}</IconButton>; })}
+                if (head) return [head, <IconButton key={x.id} onClick={() => setCur(i)} sx={{ borderRadius: 2, fontSize: 14, fontWeight: 600, border: '1px solid', borderColor: i === cur ? 'primary.main' : 'divider', bgcolor: i === cur ? 'primary.main' : ok ? 'rgba(16,185,129,.12)' : 'transparent', color: i === cur ? '#fff' : ok ? 'success.main' : 'text.secondary' }}>{i + 1}</IconButton>];
+                return <IconButton key={x.id} onClick={() => setCur(i)} sx={{ borderRadius: 2, fontSize: 14, fontWeight: 600, border: '1px solid', borderColor: i === cur ? 'primary.main' : 'divider', bgcolor: i === cur ? 'primary.main' : ok ? 'rgba(16,185,129,.12)' : 'transparent', color: i === cur ? '#fff' : ok ? 'success.main' : 'text.secondary', '&:hover': { bgcolor: i === cur ? 'primary.dark' : 'action.hover' } }}>{i + 1}</IconButton>; })}
             </Box>
             <Typography variant="body2" color="text.secondary" mt={2}>{answered} of {paper.length} answered</Typography>
             <LinearProgress variant="determinate" value={(answered / paper.length) * 100} sx={{ mt: 1, height: 6, borderRadius: 3 }} />

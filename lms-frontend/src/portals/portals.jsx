@@ -37,13 +37,12 @@ import PersonOutlineIcon from '@mui/icons-material/PersonOutline';
 import { LayoutDashboard, BookOpenCheck, GraduationCap, TrendingUp, Briefcase, Sparkles, MessagesSquare, BadgeCheck, Building2, CreditCard, BarChart3, ShieldCheck, Settings2, Users, ClipboardList, Megaphone, Cog, LifeBuoy } from 'lucide-react';
 const SuperDashboard = lazy(() => import('../modules/superadmin/SuperDashboard'));
 const Colleges = lazy(() => import('../modules/superadmin/Colleges'));
+const Renewals = lazy(() => import('../modules/superadmin/Renewals'));
 const Onboarding = lazy(() => import('../modules/superadmin/Onboarding'));
-const Plans = lazy(() => import('../modules/superadmin/Subscriptions').then((m) => ({ default: m.Plans })));
-const Quotas = lazy(() => import('../modules/superadmin/Subscriptions').then((m) => ({ default: m.Quotas })));
-const Subscriptions = lazy(() => import('../modules/superadmin/Subscriptions').then((m) => ({ default: m.Subscriptions })));
+const CollegeSubscription = lazy(() => import('../modules/college/Subscription'));
+const RbacMatrix = lazy(() => import('../modules/superadmin/Platform').then((m) => ({ default: m.RbacMatrix })));
 const AuditLogs = lazy(() => import('../modules/superadmin/Platform').then((m) => ({ default: m.AuditLogs })));
 const PlatformSettings = lazy(() => import('../modules/superadmin/Platform').then((m) => ({ default: m.PlatformSettings })));
-const RbacMatrix = lazy(() => import('../modules/superadmin/Platform').then((m) => ({ default: m.RbacMatrix })));
 const AdminDashboard = lazy(() => import('../modules/college/AdminDashboard'));
 const FacultyDashboard = lazy(() => import('../modules/college/FacultyDashboard'));
 const People = lazy(() => import('../modules/college/People'));
@@ -98,9 +97,7 @@ export const PORTALS = {
       { label: 'Dashboard', path: '', icon: i(DashboardIcon), page: () => <SuperDashboard /> },
       { label: 'College Management', path: 'colleges', icon: i(ApartmentIcon), page: () => <Colleges /> },
       { label: 'Onboarding', path: 'onboarding', icon: i(AddBusinessIcon), page: () => <Onboarding /> },
-      { label: 'Subscriptions', path: 'subscriptions', icon: i(CardMembershipIcon), page: () => <Subscriptions /> },
-      { label: 'Licence Quotas', path: 'quotas', icon: i(TuneIcon), page: () => <Quotas /> },
-      { label: 'Plans & Pricing', path: 'plans', icon: i(CardMembershipIcon), page: () => <Plans /> },
+      { label: 'Renewals', path: 'renewals', icon: i(CardMembershipIcon), page: () => <Renewals /> },
       { label: 'Global Analytics', path: 'analytics', icon: i(InsightsIcon), page: () => <Reports /> },
       { label: 'Roles & Permissions', path: 'rbac', icon: i(AdminPanelSettingsIcon), page: () => <RbacMatrix /> },
       { label: 'Audit Logs', path: 'audit', icon: i(ReceiptLongIcon), page: () => <AuditLogs /> },
@@ -129,6 +126,7 @@ export const PORTALS = {
       { label: 'Announcements', path: 'announcements', icon: i(CampaignIcon), page: () => <Announcements /> },
       { label: 'Reports', path: 'reports', icon: i(AssessmentIcon), page: () => <Reports /> },
       { label: 'AI Tools', path: 'ai', icon: i(AutoAwesomeIcon), page: () => <AiAssistant /> },
+      { label: 'Seats', path: 'seats', icon: i(CardMembershipIcon), page: () => <CollegeSubscription /> },
       { label: 'Institution & Settings', path: 'settings', icon: i(SettingsIcon), page: () => <Institution /> },
       { label: 'Audit Logs', path: 'audit', icon: i(ReceiptLongIcon), page: () => <AuditLogs /> },
       { label: 'Help & Support', path: 'support', icon: i(SupportAgentIcon), page: () => <Support /> },
@@ -146,6 +144,7 @@ export const PORTALS = {
       { label: 'Schedule', path: 'schedule', icon: i(CalendarMonthIcon), page: () => <Schedule /> },
       { label: 'Attendance', path: 'attendance', icon: i(EventAvailableIcon), page: () => <AttendanceStaff /> },
       { label: 'Question Bank', path: 'questions', icon: i(LibraryBooksIcon), page: () => <QuestionBank /> },
+      { label: 'Assessments', path: 'assessments', icon: i(QuizIcon), page: () => <Assessments />, children: ['assessments/:id/edit'], childPage: () => <AssessmentBuilder /> },
       { label: 'Results', path: 'evaluation', icon: i(FactCheckIcon), page: () => <Evaluation /> },
       { label: 'Placement Readiness', path: 'readiness', icon: i(TrackChangesIcon), page: () => <ReadinessStaff /> },
       { label: 'Certificates', path: 'certificates', icon: i(WorkspacePremiumIcon), page: () => <CertificatesStaff /> },
@@ -205,6 +204,17 @@ export const FEATURE_OF_PATH = { courses: 'lms', crt: 'crt', assessments: 'asses
 /* Side-menu groups per role. Every visible menu item belongs to one group (items not listed go to "More").
    A group with `flat` shows as a plain item; the others open as a dropdown with their items inside. */
 const G = (label, icon, paths, flat = false) => ({ label, icon, paths, flat });
+
+/* Small uppercase section labels in the side menu (OVERVIEW, LEARNING…), as in the design mockup.
+   Each entry: [label, keys]. Keys are menu paths for list menus and category names for the College Admin's
+   dropdown menu. Anything not listed falls into the last section. */
+export const PORTAL_SECTIONS = {
+  student: [['Overview', ['dashboard']], ['Learning', ['courses', 'crt', 'timetable', 'exams', 'assignments', 'attendance']], ['Performance', ['results', 'analytics', 'readiness', 'certificates']], ['Tools', ['interview', 'ai', 'messages', 'verify']]],
+  super_admin: [['Overview', ['']], ['Colleges', ['colleges', 'onboarding', 'renewals']], ['Insights', ['analytics', 'rbac', 'audit']], ['Platform', ['support', 'settings']]],
+  college_admin: [['Overview', ['Dashboard']], ['Academics', ['People & Academics', 'Learning & Training']], ['Assessment', ['Assessments & Results', 'Career & Certification']], ['Administration', ['Communication & Reports', 'Administration', 'More']]],
+  hod: [['Overview', ['']], ['Academics', ['students', 'faculty', 'academics', 'courses', 'schedule', 'attendance']], ['Assessment', ['questions', 'assessments', 'evaluation', 'readiness', 'certificates']], ['Insights', ['reports', 'verify']]],
+  faculty: [['Overview', ['']], ['Teaching', ['courses', 'schedule', 'attendance', 'assignments']], ['Assessment', ['questions', 'assessments', 'evaluation', 'certificates']], ['Tools', ['messages', 'reports', 'ai', 'verify']]],
+};
 const DASH = G('Dashboard', LayoutDashboard, [''], true);
 export const PORTAL_GROUPS = {
   student: [
@@ -219,8 +229,7 @@ export const PORTAL_GROUPS = {
   ],
   super_admin: [
     DASH,
-    G('Colleges & Onboarding', Building2, ['colleges', 'onboarding']),
-    G('Plans & Billing', CreditCard, ['subscriptions', 'quotas', 'plans']),
+    G('Colleges & Onboarding', Building2, ['colleges', 'onboarding', 'renewals']),
     G('Analytics', BarChart3, ['analytics']),
     G('Security & Access', ShieldCheck, ['rbac', 'audit']),
     G('Platform', Settings2, ['support', 'settings']),
@@ -232,13 +241,13 @@ export const PORTAL_GROUPS = {
     G('Assessments & Results', ClipboardList, ['questions', 'assessments', 'evaluation']),
     G('Career & Certification', Briefcase, ['readiness', 'certificates', 'verify']),
     G('Communication & Reports', Megaphone, ['announcements', 'reports', 'ai']),
-    G('Administration', Cog, ['settings', 'audit', 'support']),
+    G('Administration', Cog, ['seats', 'settings', 'audit', 'support']),
   ],
   hod: [
     DASH,
     G('People & Academics', Users, ['students', 'faculty', 'academics', 'attendance']),
     G('Learning & Training', BookOpenCheck, ['courses', 'schedule']),
-    G('Assessments & Results', ClipboardList, ['questions', 'evaluation']),
+    G('Assessments & Results', ClipboardList, ['questions', 'assessments', 'evaluation']),
     G('Career & Certification', Briefcase, ['readiness', 'certificates', 'verify']),
     G('Reports', BarChart3, ['reports']),
   ],

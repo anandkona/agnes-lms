@@ -24,7 +24,8 @@ import { find, rows, update } from '../../demo/db';
 import { addDiscussion, allLessons, courseProgress, markLesson, myNote, prereqStatus, setCourseStatus, replyDiscussion, saveCourseStructure, saveNote, toggleBookmark, userName } from '../../demo/lms';
 import ImageIcon from '@mui/icons-material/Image';
 import LinkIcon from '@mui/icons-material/Link';
-import { db, nextId, persist } from '../../demo/db';
+import { LIVE, db, nextId, persist } from '../../demo/db';
+import api, { initCsrf } from '../../services/api';
 import { useAuth } from '../../auth/AuthContext';
 import { can } from '../../demo/rbac';
 
@@ -86,8 +87,25 @@ function readingDoc(l, course) {
   <h2>Learning objectives</h2><ul><li>Understand the core ideas of <b>${esc(l.title)}</b>.</li><li>Apply them to placement-style practice questions.</li><li>Recognise common mistakes and how to avoid them.</li></ul>
   <h2>Summary</h2><p>This ${esc(TYPE_LABEL[l.type]).toLowerCase()} covers <b>${esc(l.title)}</b> as part of <b>${esc(l.chapter)}</b>. Read it fully, then mark the lesson complete and attempt the related practice set.</p>
   ${l.file_name ? `<p>Attached file: <b>${esc(l.file_name)}</b></p>` : ''}
-  <div class="note">Preview of the material. Once the backend is connected, the original file streams here through the authorized download controller.</div>
+  ${l.file_name && !l.material_id ? `<div class="note">The file itself is not attached to this lesson. Ask your trainer to upload it again.</div>` : ''}
   </div></body></html>`;
+}
+
+/* The uploaded file of a lesson, served by the API (students only get files of their own courses) */
+const materialUrl = (id, download = false) => `/api/materials/${id}/view${download ? '?download=1' : ''}`;
+const sizeText = (n) => (n >= 1048576 ? `${(n / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1024))} KB`);
+/* Slides, Word and Excel files cannot be drawn by the browser itself: show the file and let the student download it */
+function FileCard({ l }) {
+  return (
+    <Box sx={{ minHeight: 300, display: 'grid', placeItems: 'center', p: 3, textAlign: 'center', bgcolor: 'action.hover' }}>
+      <Box sx={{ '& svg': { fontSize: 56, color: 'primary.main' } }}>
+        {TYPE_ICON[l.type]}
+        <Typography fontWeight={600} mt={1}>{l.file_name || l.title}</Typography>
+        <Typography variant="body2" color="text.secondary">{TYPE_LABEL[l.type]}{l.file_size ? ` · ${sizeText(l.file_size)}` : ''}</Typography>
+        <Button variant="contained" sx={{ mt: 2 }} href={materialUrl(l.material_id, true)}>Download file</Button>
+      </Box>
+    </Box>
+  );
 }
 
 /* Student: lesson player with progress and bookmarks */
@@ -109,6 +127,8 @@ function Player({ course }) {
           <AnimatePresence mode="wait">
             <motion.div key={l.id} initial={{ opacity: 0, scale: 0.98 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.98 }} transition={{ duration: 0.3 }}>
               {(['video', 'link'].includes(l.type) && l.url) ? <IframeViewer src={l.url} title={l.title} height={380} />
+                : l.material_id && l.type === 'pdf' ? <IframeViewer plain src={materialUrl(l.material_id)} title={l.title} height={560} />
+                : l.material_id && ['ppt', 'docx', 'sheet'].includes(l.type) ? <FileCard l={l} />
                 : ['pdf', 'ppt', 'docx', 'sheet'].includes(l.type) ? <IframeViewer srcDoc={readingDoc(l, course)} title={`${l.title} (${TYPE_LABEL[l.type]})`} height={380} />
                 : l.type === 'image' && l.url ? <Box className="zoom-media" sx={{ height: 380, bgcolor: 'text.primary' }}><Box component="img" src={l.url} alt={l.title} sx={{ width: '100%', height: '100%', objectFit: 'contain' }} /></Box>
                 : (
@@ -173,13 +193,24 @@ function Builder({ course, write, canUpload }) {
   const nextLessonId = () => Math.max(0, ...rows('courses').flatMap((c) => allLessons(c).map((l) => l.id)), ...allLessons({ subjects: tree }).map((l) => l.id)) + 1;
   const editable = write || canUpload;
 
+  const FILE_TYPE = { pdf: 'pdf', ppt: 'ppt', pptx: 'ppt', doc: 'docx', docx: 'docx', xls: 'sheet', xlsx: 'sheet' };
   const addItem = async (f) => {
     const { level, si, mi, ci } = add;
+    let file = {};
+    if (level === 'lesson' && f.file instanceof File) {
+      if (!LIVE) file = { file_name: f.file.name }; // the offline demo has no file store: the name is kept
+      else {
+        const body = new FormData(); body.append('file', f.file); body.append('course_id', String(course.id));
+        try { await initCsrf(); const { data } = await api.post('/materials', body); file = { material_id: data.material.id, file_name: data.material.file_name, file_size: data.material.size, type: data.material.type }; }
+        catch (e) { throw new Error(e?.response?.data?.error || 'The file could not be uploaded'); }
+      }
+      if (!file.type) file.type = FILE_TYPE[f.file.name.split('.').pop().toLowerCase()] || f.type;
+    }
     change((t) => {
       if (level === 'subject') t.push({ name: f.name, modules: [] });
       if (level === 'module') t[si].modules.push({ name: f.name, chapters: [] });
       if (level === 'chapter') t[si].modules[mi].chapters.push({ name: f.name, lessons: [] });
-      if (level === 'lesson') t[si].modules[mi].chapters[ci].lessons.push({ id: nextLessonId(), title: f.name, type: f.type, minutes: Number(f.minutes) || 10, url: f.url || '', file_name: f.file_name || '' });
+      if (level === 'lesson') t[si].modules[mi].chapters[ci].lessons.push({ id: nextLessonId(), title: f.name, type: file.type || f.type, minutes: Number(f.minutes) || 10, url: f.url || '', file_name: file.file_name || f.file_name || '', ...(file.material_id ? { material_id: file.material_id, file_size: file.file_size } : {}) });
     });
     setAdd(null);
   };
@@ -267,7 +298,7 @@ function Builder({ course, write, canUpload }) {
         }} />
       <FormDialog open={Boolean(add)} title={`Add ${add?.level}`} onClose={() => setAdd(null)} submitLabel="Add" initial={{ type: 'video', minutes: 15 }} onSubmit={addItem}
         fields={add?.level === 'lesson' ? [{ name: 'name', label: 'Lesson title', required: true }, { name: 'type', label: 'Material type', type: 'select', options: Object.entries(TYPE_LABEL).map(([v, l]) => ({ value: v, label: l })), required: true, half: true },
-          { name: 'minutes', label: 'Duration (min)', type: 'number', min: 1, max: 300, half: true }, { name: 'url', label: 'Video, web page or live-class link (optional)', help: 'YouTube, Vimeo, Google Drive and web links play inside the lesson' }, { name: 'file_name', label: 'File name (PDF, PPT, DOCX or sheet)', help: 'The file is stored outside the web root once the backend is connected' }]
+          { name: 'minutes', label: 'Duration (min)', type: 'number', min: 1, max: 300, half: true }, { name: 'url', label: 'Video, web page or live-class link (optional)', help: 'YouTube, Vimeo, Google Drive and web links play inside the lesson' }, { name: 'file', type: 'file', label: 'No file chosen', accept: '.pdf,.ppt,.pptx,.doc,.docx,.xls,.xlsx', exts: ['pdf', 'ppt', 'pptx', 'doc', 'docx', 'xls', 'xlsx'], maxBytes: 20 * 1024 * 1024, help: 'PDF, PowerPoint, Word or Excel, up to 20 MB. PDFs open inside the lesson; other files can be downloaded.' }]
           : [{ name: 'name', label: `${add?.level} name`, required: true }]} />
     </Grid>
   );

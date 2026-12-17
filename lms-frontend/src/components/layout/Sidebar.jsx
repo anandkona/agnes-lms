@@ -8,19 +8,26 @@ import SchoolIcon from '@mui/icons-material/School';
 import { AnimatePresence, motion } from 'framer-motion';
 import { ChevronDown, LifeBuoy } from 'lucide-react';
 import { Menu, MenuItem } from '@mui/material';
-import { PORTAL_GROUPS, fullPath } from '../../portals/portals';
+import { PORTAL_GROUPS, PORTAL_SECTIONS, fullPath } from '../../portals/portals';
 import { ROLE_LABELS, useAuth } from '../../auth/AuthContext';
 import { COLORS } from '../../theme/theme';
 
 import { db } from '../../demo/db';
+import { menuAlerts } from '../../demo/lms';
+import useStore from '../../ui/useStore';
+
+/* red dot for a menu that needs attention */
+const DOT = { width: 9, height: 9, borderRadius: '50%', bgcolor: '#EF4444', flexShrink: 0, boxShadow: '0 0 0 2px #1E1B4B' };
 
 /* Only the menu icons are multicolour; everything else uses the theme colours. */
 /* Platform branding set by the Super Admin (Platform Settings → Branding) */
 /* College monogram when no logo is set: first letters of the main words (Agnes Institute of Technology → AIT) */
 const monogram = (name = '') => name.split(/\s+/).filter((w) => w && !/^(of|and|&|the|for)$/i.test(w)).map((w) => w[0].toUpperCase()).join('').slice(0, 3);
 const brand = (key, fallback) => (db().platform_settings || []).find((s) => s.key === key)?.value || fallback;
-export const ICON_COLORS = ['#818CF8', '#818CF8', '#34D399', '#FB7185', '#F472B6', '#22D3EE', '#FB923C', '#818CF8', '#4ADE80', '#F87171', '#2DD4BF', '#E879F9'];
+export const ICON_COLORS = ['#FCD34D', '#38BDF8', '#34D399', '#FB7185', '#F472B6', '#22D3EE', '#FB923C', '#C4B5FD', '#4ADE80', '#F87171', '#2DD4BF', '#E879F9'];
 
+/* roles whose menu is made of dropdown categories */
+const GROUPED = ['college_admin']; /* only the College Admin has dropdown categories; every other role is one plain list */
 export const SIDEBAR_WIDTH = 276;
 export const SIDEBAR_MINI = 76;
 
@@ -28,9 +35,10 @@ export const SIDEBAR_MINI = 76;
 /* Active item: icon and text turn light violet (theme primary, lightened to read on navy) on a plain violet rectangle
    whose left and right ends fade slightly. No underline, glow or animation. */
 const ACTIVE = '#FFFFFF';
-const SIDEBAR_DARK = '#100F30';
-const SIDEBAR_BG = '#1E1B4B';
-const ACTIVE_BG = 'linear-gradient(90deg, rgba(79,70,229,.14) 0%, #4F46E5 16%, #4F46E5 84%, rgba(79,70,229,.14) 100%)';
+const SIDEBAR_DARK = '#111224';
+const SIDEBAR_BG = 'linear-gradient(180deg, #2E2A8C 0%, #1E1B4B 55%, #13113A 100%)';
+const ACTIVE_BG = 'linear-gradient(90deg, rgba(165,180,252,.22), rgba(165,180,252,.06))';
+const ACTIVE_BAR = 'inset 3px 0 0 #A5B4FC'; /* thin light bar on the left of the active row */
 
 function NavItem({ item, active, mini, drawer, onClick, fit }) {
   const btn = (
@@ -43,24 +51,22 @@ function NavItem({ item, active, mini, drawer, onClick, fit }) {
       sx={{
         all: 'unset', boxSizing: 'border-box', cursor: 'pointer', position: 'relative', width: '100%',
         display: 'flex', alignItems: 'center', gap: 1.5, px: mini ? 0 : 1.75, justifyContent: mini ? 'center' : 'flex-start',
-        ...(fit ? { flex: '1 1 0', minHeight: 28, maxHeight: 48, py: 0, '@media (max-height: 780px)': { gap: 1.25, '& .nav-label': { fontSize: '14px !important' }, '& .nav-icon svg': { fontSize: '21px !important' } } } : { py: 0.5, minHeight: 50 }),
-        borderRadius: 0, color: active ? ACTIVE : 'rgba(255,255,255,.85)', transition: 'color .15s, background-color .15s',
-        /* Active row: plain rectangle with dimmer ends. Hover: the row lightens and the label slides a little right */
-        background: active ? ACTIVE_BG : 'transparent',
-        '&:hover': { bgcolor: active ? undefined : 'rgba(255,255,255,.06)', color: active ? ACTIVE : '#fff' },
-        '& .nav-label': { transition: 'transform .2s ease' },
-        '&:hover .nav-label': { transform: 'translateX(3px)' },
-        '&:hover .nav-icon': { transform: 'scale(1.12)' },
+        ...(fit ? { flex: '1 1 0', minHeight: 28, maxHeight: 52, py: 0, '@media (max-height: 780px)': { gap: 1.25, '& .nav-label': { fontSize: '14.5px !important' }, '& .nav-icon svg': { fontSize: '21px !important' } } } : { py: 0.5, minHeight: 46, '@media (max-height: 900px)': { minHeight: 42 }, '@media (max-height: 820px)': { minHeight: 40 }, '@media (max-height: 740px)': { minHeight: 34, '& .nav-label': { fontSize: '14px' } } }),
+        '@media (max-width:899.95px)': { gap: 1.25, ...(fit ? {} : { minHeight: 42 }), '& .nav-label': { fontSize: '15px' }, '& .nav-icon svg': { fontSize: '22px' } },
+        borderRadius: '10px', color: active ? '#fff' : 'rgba(255,255,255,.86)', transition: 'color .15s, background-color .15s',
+        /* Active row: rounded, soft lavender fade with a thin bar on the left. Hover: the row lightens */
+        background: active ? ACTIVE_BG : 'transparent', boxShadow: active && !mini ? ACTIVE_BAR : 'none',
+        '&:hover': { bgcolor: active ? undefined : 'rgba(165,180,252,.1)', color: '#fff' },
         '&:focus-visible': { outline: '2px solid #C7D2FE', outlineOffset: 2 },
       }}
     >
-      <Box className="nav-icon" sx={{ position: 'relative', display: 'grid', placeItems: 'center', color: active ? ACTIVE : item.color, transition: 'transform .2s, color .15s', '& svg': { fontSize: 24 } }}>{item.icon}</Box>
+      <Box className="nav-icon" sx={{ position: 'relative', display: 'grid', placeItems: 'center', color: active ? ACTIVE : item.color, transition: 'color .15s', '& svg': { fontSize: 24 } }}>{item.icon}{mini && item.badge ? <Box sx={{ ...DOT, position: 'absolute', top: -2, right: -3 }} /> : null}</Box>
       {!mini && (
         <Box sx={{ flexGrow: 1, minWidth: 0, display: 'flex' }}>
-          <Typography component="span" noWrap className="nav-label" sx={{ position: 'relative', fontSize: 15, fontWeight: active ? 500 : 400, maxWidth: '100%' }}>{item.label}</Typography>
+          <Typography component="span" noWrap className="nav-label" sx={{ position: 'relative', fontSize: 15.5, fontWeight: active ? 600 : 400, maxWidth: '100%' }}>{item.label}</Typography>
         </Box>
       )}
-      {!mini && item.badge ? <Box sx={{ position: 'relative', px: 0.8, borderRadius: 99, bgcolor: '#EF4444', color: '#fff', fontSize: 11, fontWeight: 600, lineHeight: '18px' }}>{item.badge}</Box> : null}
+      {!mini && item.badge ? <Box aria-label={`${item.badge} need attention`} sx={{ position: 'relative', textAlign: 'center', minWidth: 18, boxSizing: 'border-box', px: 0.6, borderRadius: 99, bgcolor: '#EF4444', color: '#fff', fontSize: 11, fontWeight: 600, lineHeight: '18px' }}>{item.badge}</Box> : null}
     </Box>
   );
   return mini ? <Tooltip title={item.label} placement="right" arrow>{btn}</Tooltip> : btn;
@@ -70,16 +76,18 @@ function NavItem({ item, active, mini, drawer, onClick, fit }) {
 function GroupHeader({ group, open, hasActive, mini, onClick, onPick, current }) {
   const [anchor, setAnchor] = useState(null);
   const Icon = group.icon;
-  const color = hasActive ? ACTIVE : 'rgba(255,255,255,.82)';
+  const color = '#fff';
   const btn = (
     <Box component="button" type="button" aria-expanded={mini ? undefined : open} aria-label={group.label}
       onClick={(e) => (mini ? setAnchor(e.currentTarget) : onClick())}
-      sx={{ all: 'unset', boxSizing: 'border-box', cursor: 'pointer', width: '100%', display: 'flex', alignItems: 'center', gap: 1.5, px: mini ? 0 : 1.75, minHeight: 50, justifyContent: mini ? 'center' : 'flex-start',
-        borderRadius: 0, color, background: hasActive && (mini || !open) ? ACTIVE_BG : 'transparent', transition: 'color .15s, background-color .15s',
-        '&:hover': { bgcolor: 'rgba(255,255,255,.07)', color: '#fff' }, '&:hover .grp-icon': { transform: 'scale(1.1)' }, '&:focus-visible': { outline: '2px solid #C7D2FE', outlineOffset: 2 } }}>
-      <Box className="grp-icon" sx={{ display: 'grid', placeItems: 'center', flexShrink: 0, color: hasActive ? ACTIVE : group.color, transition: 'transform .2s' }}><Icon size={23} strokeWidth={1.8} /></Box>
-      {!mini && <Typography component="span" noWrap sx={{ flexGrow: 1, fontSize: 15, fontWeight: hasActive ? 500 : 400 }}>{group.label}</Typography>}
-      {!mini && <Box sx={{ display: 'grid', opacity: .65, transition: 'transform .25s ease', transform: open ? 'rotate(180deg)' : 'none' }}><ChevronDown size={17} /></Box>}
+      sx={{ all: 'unset', boxSizing: 'border-box', cursor: 'pointer', width: '100%', display: 'flex', alignItems: 'center', gap: 1.5, px: mini ? 0 : 1.75, minHeight: 44, '@media (max-height: 900px)': { minHeight: 42 }, '@media (max-height: 820px)': { minHeight: 40 }, '@media (max-height: 740px)': { minHeight: 34 }, justifyContent: mini ? 'center' : 'flex-start',
+        '@media (max-width:899.95px)': { minHeight: 42, gap: 1.25, fontSize: 15, '& .grp-label': { fontSize: '15px' }, '& .grp-icon svg': { width: 22, height: 22 } },
+        borderRadius: '10px', color, background: hasActive && (mini || !open) ? ACTIVE_BG : 'transparent', boxShadow: hasActive && (mini || !open) && !mini ? ACTIVE_BAR : 'none', transition: 'color .15s, background-color .15s',
+        '&:hover': { bgcolor: 'rgba(165,180,252,.1)', color: '#fff' }, '&:focus-visible': { outline: '2px solid #C7D2FE', outlineOffset: 2 } }}>
+      <Box className="grp-icon" sx={{ display: 'grid', placeItems: 'center', flexShrink: 0, color: hasActive ? ACTIVE : group.color, transition: 'color .15s' }}><Icon size={23} strokeWidth={1.8} /></Box>
+      {!open && group.items.some((it) => it.badge) ? <Box aria-label="needs attention" sx={mini ? { ...DOT, position: 'absolute', ml: 2.5, mt: -2 } : DOT} /> : null}
+      {!mini && <Typography component="span" noWrap className="grp-label" sx={{ flexGrow: 1, fontSize: 15.5, fontWeight: hasActive ? 600 : 400 }}>{group.label}</Typography>}
+      {!mini && <Box sx={{ display: 'grid', opacity: 1, transition: 'transform .25s ease', transform: open ? 'rotate(180deg)' : 'none' }}><ChevronDown size={17} /></Box>}
     </Box>
   );
   if (!mini) return btn;
@@ -87,9 +95,9 @@ function GroupHeader({ group, open, hasActive, mini, onClick, onPick, current })
     <>
       <Tooltip title={group.label} placement="right" arrow>{btn}</Tooltip>
       <Menu anchorEl={anchor} open={!!anchor} onClose={() => setAnchor(null)} anchorOrigin={{ vertical: 'top', horizontal: 'right' }} slotProps={{ paper: { sx: { ml: 1, minWidth: 190, bgcolor: '#1E1B4B', color: '#fff', border: '1px solid rgba(255,255,255,.12)' } } }}>
-        <Typography sx={{ px: 2, py: .75, fontSize: 11.5, letterSpacing: '.06em', textTransform: 'uppercase', color: 'rgba(255,255,255,.5)' }}>{group.label}</Typography>
+        <Typography sx={{ px: 2, py: .75, fontSize: 11.5, letterSpacing: '.06em', textTransform: 'uppercase', color: 'rgba(255,255,255,.9)' }}>{group.label}</Typography>
         {group.items.map((it) => (
-          <MenuItem key={it.path} selected={current(it.path)} onClick={() => { setAnchor(null); onPick(it); }} sx={{ fontSize: 14, color: '#fff', '&.Mui-selected': { bgcolor: '#4F46E5' }, '&:hover': { bgcolor: 'rgba(255,255,255,.08)' } }}>{it.label}</MenuItem>
+          <MenuItem key={it.path} selected={current(it.path)} onClick={() => { setAnchor(null); onPick(it); }} sx={{ fontSize: 14, color: '#fff', '&.Mui-selected': { bgcolor: 'rgba(255,255,255,.22)' }, '&:hover': { bgcolor: 'rgba(255,255,255,.08)' } }}>{it.label}</MenuItem>
         ))}
       </Menu>
     </>
@@ -100,10 +108,10 @@ function GroupHeader({ group, open, hasActive, mini, onClick, onPick, current })
 function ChildItem({ item, active, onClick }) {
   return (
     <Box component="button" type="button" onClick={onClick} aria-current={active ? 'page' : undefined}
-      sx={{ all: 'unset', boxSizing: 'border-box', cursor: 'pointer', width: '100%', display: 'flex', alignItems: 'center', gap: 1.25, pl: 2.5, pr: 1.5, minHeight: 44, borderRadius: 0,
-        color: active ? ACTIVE : 'rgba(255,255,255,.7)', fontSize: 14, fontWeight: active ? 500 : 400, background: active ? ACTIVE_BG : 'transparent', transition: 'color .15s, background-color .15s',
-        '&:hover': { color: active ? ACTIVE : '#fff', bgcolor: active ? undefined : 'rgba(255,255,255,.06)' }, '&:hover .nav-label': { transform: 'translateX(3px)' }, '&:focus-visible': { outline: '2px solid #C7D2FE', outlineOffset: 2 } }}>
-      <Box sx={{ width: 6, height: 6, borderRadius: '50%', flexShrink: 0, bgcolor: active ? ACTIVE : 'rgba(255,255,255,.3)' }} />
+      sx={{ all: 'unset', boxSizing: 'border-box', cursor: 'pointer', width: '100%', display: 'flex', alignItems: 'center', gap: 1.25, pl: 2.5, pr: 1.5, minHeight: 38, '@media (max-height: 900px)': { minHeight: 36 }, '@media (max-height: 820px)': { minHeight: 34 }, '@media (max-height: 740px)': { minHeight: 30 }, borderRadius: '10px', '@media (max-width:899.95px)': { minHeight: 38, fontSize: 13.5 },
+        color: '#fff', fontSize: 15, fontWeight: active ? 600 : 400, background: active ? ACTIVE_BG : 'transparent', boxShadow: active ? ACTIVE_BAR : 'none', transition: 'color .15s, background-color .15s',
+        '&:hover': { color: active ? ACTIVE : '#fff', bgcolor: active ? undefined : 'rgba(165,180,252,.1)' }, '&:focus-visible': { outline: '2px solid #C7D2FE', outlineOffset: 2 } }}>
+      <Box sx={{ width: 6, height: 6, borderRadius: '50%', flexShrink: 0, bgcolor: active ? ACTIVE : 'rgba(255,255,255,.8)' }} />
       <Typography component="span" noWrap className="nav-label" sx={{ fontSize: 'inherit', fontWeight: 'inherit', transition: 'transform .2s' }}>{item.label}</Typography>
       {item.badge ? <Box sx={{ ml: 'auto', px: 0.8, borderRadius: 99, bgcolor: '#EF4444', color: '#fff', fontSize: 11, fontWeight: 600, lineHeight: '18px' }}>{item.badge}</Box> : null}
     </Box>
@@ -163,6 +171,15 @@ function ModeToggle() {
   );
 }
 
+/* Vertical layout of a grouped menu (College Admin): every parent row sits in an equal-sized cell that shares the free height of the
+   menu area, and the row is centred in it, so the gaps between all parents are the same whether or not a section label is above one.
+   A cell holding an open dropdown keeps its natural height and the other cells share what is left. Cells never shrink below their
+   content, so nothing overlaps the footer; if the open dropdown is still too tall, only the menu area scrolls. A cell is capped
+   (about 60px) so a very tall screen does not spread the rows too far apart. Plain list menus (fit) do not use cells. */
+function MenuCell({ open, children }) {
+  return <Box sx={{ display: 'flex', flexDirection: 'column', justifyContent: 'center', flexShrink: 0, flexGrow: open ? 0 : 1, maxHeight: open ? 'none' : 60 }}>{children}</Box>;
+}
+
 function Sidebar({ mobileOpen, onClose, onLogout, portal, collapsed }) {
   const { mode: colorMode } = useColorMode();
   const navigate = useNavigate();
@@ -171,7 +188,9 @@ function Sidebar({ mobileOpen, onClose, onLogout, portal, collapsed }) {
   const [pending, setPending] = useState(null);
   useEffect(() => { setPending(null); }, [location.pathname]);
   const { user, role } = useAuth();
-  const items = (portal?.items || []).filter((it) => !it.hidden).map((it, i) => ({ key: it.path, label: it.label, path: fullPath(portal, it), icon: it.icon, badge: it.badge, color: ICON_COLORS[i % ICON_COLORS.length] }));
+  useStore(); // redraw when tickets, colleges or seats change
+  const alerts = menuAlerts(user);
+  const items = (portal?.items || []).filter((it) => !it.hidden).map((it, i) => ({ key: it.path, label: it.label, path: fullPath(portal, it), icon: it.icon, badge: alerts[it.path] || it.badge, color: ICON_COLORS[i % ICON_COLORS.length] }));
   const home = items[0]?.path;
   const cur = pending || location.pathname;
   /* College branding: the signed-in user's college (Super Admin has none and shows the AGNES platform brand) */
@@ -182,8 +201,8 @@ function Sidebar({ mobileOpen, onClose, onLogout, portal, collapsed }) {
   useEffect(() => { document.title = [activeItem?.label, college?.name, platform].filter(Boolean).join(' · '); }, [activeItem?.label, college?.name, platform]);
   /* Categories for this role: only items the user may see, empty categories dropped, leftovers under "More" */
   const groups = useMemo(() => {
-    /* dropdown categories are for the College Admin only; everyone else keeps the plain list */
-    if (role !== 'college_admin') return items.map((it, i) => ({ id: it.path, flat: true, items: [it], color: ICON_COLORS[i % ICON_COLORS.length] }));
+    /* dropdown categories for the College Admin and the Student; everyone else keeps the plain list */
+    if (!GROUPED.includes(role)) return items.map((it, i) => ({ id: it.path, flat: true, items: [it], color: ICON_COLORS[i % ICON_COLORS.length] }));
     const defs = PORTAL_GROUPS[role] || [];
     const used = new Set();
     const out = defs.map((g, gi) => {
@@ -195,51 +214,78 @@ function Sidebar({ mobileOpen, onClose, onLogout, portal, collapsed }) {
     if (rest.length) out.push({ label: 'More', icon: LifeBuoy, items: rest, color: ICON_COLORS[out.length % ICON_COLORS.length], id: 'More' });
     return out;
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [role, portal]);
+  }, [role, portal, JSON.stringify(alerts)]);
+  /* Section labels: every group goes under the first section that names it; leftovers join the last section */
+  const sections = useMemo(() => {
+    const defs = PORTAL_SECTIONS[role] || [];
+    const keyOf = (g) => (g.flat && !GROUPED.includes(role) ? g.items[0].key : g.label);
+    const out = defs.map(([label]) => ({ label, groups: [] }));
+    groups.forEach((g) => {
+      const k = keyOf(g);
+      const at = defs.findIndex(([, keys]) => keys.includes(k));
+      if (at >= 0) out[at].groups.push(g);
+      else if (out.length) out[out.length - 1].groups.push(g);
+      else out.push({ label: '', groups: [g] });
+    });
+    return out.filter((x) => x.groups.length);
+  }, [groups, role]);
   const isActive = (p) => cur === p || (p !== home && cur.startsWith(p + '/')) || (p === '/dashboard' && cur === '/');
 
   /* Only one category is open at a time; the one holding the current page opens by itself */
   const activeGroup = groups.find((g) => !g.flat && g.items.some((it) => isActive(it.path)))?.id || null;
-  const [openIds, setOpenIds] = useState(() => (activeGroup ? [activeGroup] : []));
-  useEffect(() => { if (activeGroup) setOpenIds((o) => (o.includes(activeGroup) ? o : [...o, activeGroup])); }, [activeGroup]);
-  const toggleGroup = (id) => setOpenIds((o) => (o.includes(id) ? o.filter((x) => x !== id) : [...o, id]));
+  /* accordion: one parent menu open at a time. Opening one closes the others; clicking the open one closes it. */
+  const [openMenu, setOpenMenu] = useState(activeGroup);
+  useEffect(() => { if (activeGroup) setOpenMenu(activeGroup); }, [activeGroup]);
+  const toggleGroup = (id) => setOpenMenu((o) => (o === id ? null : id));
   const go = (item) => { if (item.path === location.pathname) { onClose?.(); return; } setPending(item.path); onClose?.(); startTransition(() => navigate(item.path)); };
 
-  const fit = role !== 'college_admin'; /* everyone but the College Admin gets a menu that always fits the screen, with no scrolling */
+  const fit = !GROUPED.includes(role); /* roles with a plain list get a menu that always fits the screen; grouped menus (College Admin, Student) have the same roomy rows and scroll if needed */
   const content = (drawer, mini) => (
     <Box sx={{ height: '100%', display: 'flex', flexDirection: 'column', color: '#fff', background: colorMode === 'dark' ? SIDEBAR_DARK : SIDEBAR_BG, borderRight: colorMode === 'dark' ? '1px solid #2A2760' : 'none' }}>
       {/* Brand: round logo with college name and tagline */}
-      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.75, px: mini ? 0 : 2, py: fit ? 1.5 : 2.25, flexShrink: 0, justifyContent: mini ? 'center' : 'flex-start', borderBottom: '1px solid rgba(255,255,255,.1)' }}>
-        {college?.logo_url
-          ? <Box component="img" src={college.logo_url} alt={`${college.name} logo`} sx={{ width: mini ? 42 : (fit ? 50 : 60), height: mini ? 42 : (fit ? 50 : 60), borderRadius: '50%', flexShrink: 0, objectFit: 'contain', bgcolor: '#fff', p: 0.5 }} />
-          : <Emblem size={mini ? 42 : (fit ? 50 : 60)} />}
+      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, px: mini ? 0 : 2.25, py: fit ? 1.5 : 2, flexShrink: 0, justifyContent: mini ? 'center' : 'flex-start', borderBottom: '1px solid rgba(255,255,255,.1)', '@media (max-width:899.95px)': { py: 1.25, gap: 1.25, '& .brand-title': { fontSize: '15px' }, '& .brand-tag': { fontSize: '12px' } } }}>
+        {(() => {
+          const sz = mini ? 40 : 56;
+                    const tile = { width: sz, height: sz, borderRadius: '12px', flexShrink: 0, bgcolor: '#fff', display: 'grid', placeItems: 'center', overflow: 'hidden' };
+          if (college?.logo_url) return <Box sx={tile}><Box component="img" src={college.logo_url} alt={`${college.name} logo`} sx={{ width: '82%', height: '82%', objectFit: 'contain' }} /></Box>;
+          if (!college) return <Box sx={tile}><Box component="img" src="/images/agnes-logo.png" alt="Agnes CRT and LMS" sx={{ width: '78%', height: '78%', objectFit: 'contain' }} /></Box>;
+          return <Emblem size={sz} />;
+        })()}
         {!mini && (
           <Box sx={{ minWidth: 0 }}>
-            <Typography sx={{ fontSize: fit ? 16 : 18, fontWeight: 600, lineHeight: 1.2, color: '#fff' }}>{college?.name || platform}</Typography>
-            <Typography noWrap sx={{ fontSize: fit ? 12.5 : 14, mt: fit ? 0.25 : 0.5, color: 'rgba(255,255,255,.72)' }}>{brand('branding.tagline', 'Learn • Practice • Excel')}</Typography>
+            <Typography className="brand-title" sx={{ fontSize: 17, fontWeight: 600, lineHeight: 1.25, color: '#fff' }}>{college?.name || platform}</Typography>
+            <Typography noWrap className="brand-tag" sx={{ fontSize: 13, mt: 0.25, color: 'rgba(255,255,255,.72)' }}>{brand('branding.tagline', 'Learn • Practice • Excel')}</Typography>
           </Box>
         )}
       </Box>
 
       {/* Menu */}
-      <Box className="side-scroll" sx={{ flexGrow: 1, minHeight: 0, overflowY: fit ? 'hidden' : 'auto', overflowX: 'hidden', px: mini ? 1 : 1.5, py: fit ? 0.75 : 0.5, display: 'flex', flexDirection: 'column', gap: fit ? 0.25 : 0.6 }}>
-        {groups.map((g) => {
-          if (g.flat) { const it = g.items[0]; return <NavItem key={g.id} item={it} active={isActive(it.path)} mini={mini} drawer={drawer} fit={fit} onClick={() => go(it)} />; }
-          const hasActive = g.items.some((it) => isActive(it.path));
-          const open = !mini && openIds.includes(g.id);
+      <Box className="side-scroll" sx={{ flexGrow: 1, minHeight: 0, overflowY: fit ? 'hidden' : 'auto', overflowX: 'hidden', overscrollBehavior: 'contain', px: mini ? 1 : 1.5, py: fit ? 0.75 : 0.5, display: 'flex', flexDirection: 'column', gap: fit ? 0.6 : 0, '@media (max-height: 900px)': { gap: fit ? 0.4 : 0 }, '@media (max-height: 820px)': { gap: fit ? 0.25 : 0 } }}>
+        {sections.map((sec, si) => {
+          const label = sec.label && (mini
+            ? (si > 0 && <Box aria-hidden sx={{ height: '1px', bgcolor: 'rgba(255,255,255,.12)', mx: 1, my: 0.75, flexShrink: 0 }} />)
+            : <Typography component="div" sx={{ flexShrink: 0, px: 1.75, pt: si === 0 ? 0.5 : 0.75, pb: 0.5, fontSize: 12, fontWeight: 600, letterSpacing: '.08em', textTransform: 'uppercase', color: 'rgba(255,255,255,.6)', '@media (max-height: 820px)': { pt: 0.25, pb: 0.25, fontSize: 11 }, '@media (max-height: 740px)': { display: 'none' } }}>{sec.label}</Typography>);
           return (
-            <Box key={g.id}>
-              <GroupHeader group={g} open={open} hasActive={hasActive} mini={mini} current={isActive} onPick={go} onClick={() => toggleGroup(g.id)} />
-              <AnimatePresence initial={false}>
-                {open && (
-                  <motion.div key="body" initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: .22, ease: 'easeInOut' }} style={{ overflow: 'hidden' }}>
-                    <Box sx={{ ml: 3.1, pl: .5, py: .6, display: 'flex', flexDirection: 'column', gap: .4, borderLeft: '1px solid rgba(255,255,255,.12)' }}>
-                      {g.items.map((it) => <ChildItem key={it.path} item={it} active={isActive(it.path)} onClick={() => go(it)} />)}
-                    </Box>
-                  </motion.div>
-                )}
-              </AnimatePresence>
-            </Box>
+            <React.Fragment key={sec.label || si}>
+              {fit && label}
+              {sec.groups.map((g, gi) => {
+                const open = !mini && !g.flat && openMenu === g.id;
+                const body = g.flat ? <NavItem item={g.items[0]} active={isActive(g.items[0].path)} mini={mini} drawer={drawer} fit={fit} onClick={() => go(g.items[0])} /> : (
+                  <Box sx={{ flexShrink: 0 }}>
+                    <GroupHeader group={g} open={open} hasActive={g.items.some((it) => isActive(it.path))} mini={mini} current={isActive} onPick={go} onClick={() => toggleGroup(g.id)} />
+                    <AnimatePresence initial={false}>
+                      {open && (
+                        <motion.div key="body" initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: .22, ease: 'easeInOut' }} style={{ overflow: 'hidden' }}>
+                          <Box sx={{ ml: 3.1, pl: .5, mt: .5, mb: 1, py: .75, display: 'flex', flexDirection: 'column', gap: 1, '@media (max-height: 900px)': { gap: .5, mb: .5, py: .5 }, '@media (max-height: 820px)': { gap: .25, mb: .25, py: .25 }, borderLeft: '1px solid rgba(255,255,255,.12)' }}>
+                            {g.items.map((it) => <ChildItem key={it.path} item={it} active={isActive(it.path)} onClick={() => go(it)} />)}
+                          </Box>
+                        </motion.div>
+                      )}
+                    </AnimatePresence>
+                  </Box>);
+                return fit ? <React.Fragment key={g.id}>{body}</React.Fragment> : <MenuCell key={g.id} open={open}>{gi === 0 && label}{body}</MenuCell>;
+              })}
+            </React.Fragment>
           );
         })}
       </Box>
@@ -248,11 +294,11 @@ function Sidebar({ mobileOpen, onClose, onLogout, portal, collapsed }) {
       {!mini && <Box sx={{ textAlign: 'center', px: 2, display: 'none', '@media (min-height: 900px)': { display: 'block' } }}><Campus /></Box>}
 
       {/* Footer: platform name and version with the light / dark switch */}
-      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: mini ? 'center' : 'space-between', gap: 1, px: mini ? 0 : 2.25, py: fit ? 1 : 2.5, minHeight: fit ? 54 : 78, flexShrink: 0, borderTop: '1px solid rgba(255,255,255,.12)', bgcolor: 'rgba(0,0,0,.18)' }}>
+      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: mini ? 'center' : 'space-between', gap: 1, px: mini ? 0 : 1.75, py: 1, minHeight: 56, flexShrink: 0, m: mini ? 0.75 : 1.5, mt: 0.5, borderRadius: '12px', border: mini ? 'none' : '1px solid rgba(255,255,255,.12)', bgcolor: mini ? 'transparent' : 'rgba(255,255,255,.08)' }}>
         {!mini && (
           <Box sx={{ minWidth: 0 }}>
-            <Typography noWrap sx={{ fontSize: 14.5, fontWeight: 500, lineHeight: 1.35 }}>Agnes IT Solutions</Typography>
-            <Typography noWrap sx={{ fontSize: 13, color: 'rgba(255,255,255,.7)', lineHeight: 1.35 }}>Platform v1.0</Typography>
+            <Typography noWrap sx={{ fontSize: 13.5, fontWeight: 600, lineHeight: 1.35 }}>Agnes IT Solutions</Typography>
+            <Typography noWrap sx={{ fontSize: 12.5, color: 'rgba(255,255,255,.75)', lineHeight: 1.35 }}>Platform v1.0</Typography>
           </Box>
         )}
         <ModeToggle />
@@ -264,7 +310,7 @@ function Sidebar({ mobileOpen, onClose, onLogout, portal, collapsed }) {
   return (
     <Box component="nav" aria-label="Main menu" sx={{ width: { md: width }, flexShrink: { md: 0 } }}>
       <Drawer variant="temporary" open={mobileOpen} onClose={onClose} ModalProps={{ keepMounted: true }}
-        sx={{ display: { xs: 'block', md: 'none' }, '& .MuiDrawer-paper': { width: SIDEBAR_WIDTH, border: 'none' } }}>
+        sx={{ display: { xs: 'block', md: 'none' }, '& .MuiDrawer-paper': { width: 'min(80vw, 256px)', border: 'none' } }}>
         {content('mobile', false)}
       </Drawer>
       <Drawer variant="permanent" open

@@ -26,6 +26,14 @@ final class SuperAdminController
             Response::error('code, name, and email are required', 422);
         }
 
+        $phone = trim((string)$request->input('phone', ''));
+        if ($phone !== '' && !\App\Core\Validator::isPhone($phone)) {
+            Response::error('Phone number must be a valid 10-digit mobile number', 422);
+        }
+        if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
+            Response::error('Enter a valid college email address', 422);
+        }
+
         $res = (new CollegeService())->onboard($request->body);
         Response::json(['ok' => true, 'data' => $res], 201);
     }

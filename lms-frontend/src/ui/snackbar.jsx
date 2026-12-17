@@ -11,10 +11,10 @@ import CloseIcon from '@mui/icons-material/Close';
 import { COLORS } from '../theme/theme';
 
 const TONES = {
-  success: { c: '#16A34A', bg: '#ECFDF5', icon: <CheckRoundedIcon />, label: 'Success' },
+  success: { c: '#16A34A', bg: 'rgba(16,185,129,.12)', icon: <CheckRoundedIcon />, label: 'Success' },
   error: { c: '#DC2626', bg: '#FEF2F2', icon: <PriorityHighRoundedIcon />, label: 'Error' },
-  warning: { c: '#D97706', bg: '#FFFBEB', icon: <WarningAmberRoundedIcon />, label: 'Warning' },
-  info: { c: '#4F46E5', bg: '#EEF2FF', icon: <InfoOutlinedIcon />, label: 'Info' },
+  warning: { c: '#D97706', bg: 'rgba(245,158,11,.1)', icon: <WarningAmberRoundedIcon />, label: 'Warning' },
+  info: { c: '#4F46E5', bg: 'rgba(99,102,241,.12)', icon: <InfoOutlinedIcon />, label: 'Info' },
 };
 TONES.question = TONES.info;
 
@@ -28,7 +28,7 @@ const getItems = () => items;
 
 export function snack(input, type) {
   const o = typeof input === 'string' ? { title: input, type } : { ...input };
-  const item = { id: ++seq, type: TONES[o.type] ? o.type : 'success', greeting: Boolean(o.greeting), title: o.title || '', message: o.message || '', duration: o.duration ?? (o.type === 'error' ? 5000 : 3800) };
+  const item = { id: ++seq, type: TONES[o.type] ? o.type : 'success', greeting: Boolean(o.greeting), title: o.title || '', message: o.message || '', duration: o.duration ?? (o.type === 'error' ? 3500 : 2200) };
   items = [...items, item].slice(-4); // at most 4 on screen
   emit();
   return item.id;

@@ -7,6 +7,9 @@ import useStore from '../../ui/useStore';
 import { confirm, run } from '../../ui/feedback';
 import { rows, update } from '../../demo/db';
 import { collegeHours, collegePeriods, saveCollegeSettings, subscriptionState } from '../../demo/lms';
+import { phoneError } from '../../ui/validation';
+import SubscriptionCard from './SubscriptionCard';
+
 import { TIME_OPTIONS, timeRange } from '../../ui/time';
 import AddIcon from '@mui/icons-material/Add';
 import { useAuth } from '../../auth/AuthContext';
@@ -24,6 +27,7 @@ export default function Institution() {
 
   const saveProfile = async () => {
     if (!p.name || !/^\S+@\S+\.\S+$/.test(p.email)) return run(() => { throw new Error('Name and a valid email are required'); });
+    const phoneProblem = phoneError(p.phone); if (phoneProblem) return run(() => { throw new Error(phoneProblem); });
     if (!await confirm({ title: 'Save institution profile?', ok: 'Save' })) return;
     await run(async () => update('colleges', college.id, p, 'college.profile.update'), 'Profile saved');
   };
@@ -51,6 +55,7 @@ export default function Institution() {
   return (
     <Box>
       <PageHeader icon={<ApartmentIcon />} title="Institution & Settings" subtitle="Profile, grading rules, exam integrity and attendance rules" quote="Your campus, your rules." art="building" />
+      <SubscriptionCard />
       <Grid container spacing={2}>
         <Grid size={{ xs: 12, lg: 5 }}>
           <Section title="Institution profile">
@@ -64,7 +69,7 @@ export default function Institution() {
               <TextField size="small" label="Logo URL" value={p.logo_url ?? ''} onChange={(e) => setP({ ...p, logo_url: e.target.value })} disabled={!write} helperText="Used on certificates and the college portal" />
               {p.logo_url && <Box component="img" src={p.logo_url} alt="College logo" sx={{ height: 56, objectFit: 'contain', alignSelf: 'flex-start' }} />}
               <TextField size="small" label="College code" value={college.code} disabled helperText="Set by Agnes IT Solutions" />
-              <Alert severity={subscriptionState(college) === 'active' ? 'success' : 'warning'}>Subscription {subscriptionState(college)} · ends {college.ends_at}. Licence: {college.max_students} students, {college.max_faculty} faculty, {college.max_admins} admins.</Alert>
+              <Typography variant="caption" color="text.secondary">Seats and access dates are shown at the top of this page and on the dashboard.</Typography>
               {write && <Button variant="contained" onClick={saveProfile}>Save profile</Button>}
             </Box>
           </Section>

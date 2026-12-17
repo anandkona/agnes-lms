@@ -1,7 +1,8 @@
 /* Notification centre: filters with counts, search, Today / Yesterday / Earlier groups,
    coloured type icons, and per-item read / unread / dismiss with animations. */
+import SearchBox from '../../ui/SearchBox';
 import React, { useMemo, useState } from 'react';
-import { Box, Button, IconButton, InputAdornment, Paper, TextField, Tooltip, Typography } from '@mui/material';
+import { Box, Button, IconButton, Paper, Tooltip, Typography } from '@mui/material';
 import NotificationsIcon from '@mui/icons-material/Notifications';
 import NotificationsActiveIcon from '@mui/icons-material/NotificationsActive';
 import DoneAllIcon from '@mui/icons-material/DoneAll';
@@ -11,7 +12,6 @@ import InfoOutlinedIcon from '@mui/icons-material/InfoOutlined';
 import MarkEmailReadOutlinedIcon from '@mui/icons-material/MarkEmailReadOutlined';
 import MarkEmailUnreadOutlinedIcon from '@mui/icons-material/MarkEmailUnreadOutlined';
 import CloseIcon from '@mui/icons-material/Close';
-import SearchIcon from '@mui/icons-material/Search';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Empty, PageHeader, StatGrid } from '../../ui/kit';
 import useStore from '../../ui/useStore';
@@ -20,9 +20,9 @@ import { dismissNotification, markAllRead, markRead, markUnread, myNotifications
 import { useAuth } from '../../auth/AuthContext';
 
 const TYPES = {
-  announcement: { label: 'Announcement', plural: 'Announcements', icon: <CampaignOutlinedIcon />, c: '#4F46E5', bg: '#EEF2FF' },
-  reminder: { label: 'Reminder', plural: 'Reminders', icon: <AlarmOutlinedIcon />, c: '#F97316', bg: '#FFF1E6' },
-  system: { label: 'System', plural: 'System', icon: <InfoOutlinedIcon />, c: '#14B8A6', bg: '#E6FBF8' },
+  announcement: { label: 'Announcement', plural: 'Announcements', icon: <CampaignOutlinedIcon />, c: '#4F46E5', bg: 'rgba(99,102,241,.12)' },
+  reminder: { label: 'Reminder', plural: 'Reminders', icon: <AlarmOutlinedIcon />, c: '#F97316', bg: 'rgba(249,115,22,.12)' },
+  system: { label: 'System', plural: 'System', icon: <InfoOutlinedIcon />, c: '#14B8A6', bg: 'rgba(20,184,166,.12)' },
 };
 const typeOf = (n) => TYPES[n.type] || TYPES.system;
 
@@ -76,7 +76,7 @@ export default function NotificationsCenter() {
       <Paper sx={{ p: { xs: 1.5, md: 2 } }}>
         {/* Filters + search */}
         <Box display="flex" alignItems="center" gap={1} flexWrap="wrap" mb={1.5}>
-          <Box role="tablist" aria-label="Filter notifications" sx={{ display: 'flex', gap: 0.5, flexWrap: 'wrap', p: 0.5, borderRadius: 3, bgcolor: (t) => (t.palette.mode === 'dark' ? 'rgba(255,255,255,.05)' : '#F8FAFF') }}>
+          <Box role="tablist" aria-label="Filter notifications" sx={{ display: 'flex', gap: 0.5, flexWrap: 'wrap', p: 0.5, borderRadius: 3, bgcolor: (t) => (t.palette.mode === 'dark' ? 'rgba(255,255,255,.05)' : 'rgba(99,102,241,.06)') }}>
             {filters.map(([k, label, count]) => {
               const on = filter === k;
               return (
@@ -90,8 +90,7 @@ export default function NotificationsCenter() {
               );
             })}
           </Box>
-          <TextField size="small" placeholder="Search notifications" value={q} onChange={(e) => setQ(e.target.value)} sx={{ ml: 'auto', width: { xs: '100%', sm: 260 } }}
-            InputProps={{ startAdornment: <InputAdornment position="start"><SearchIcon fontSize="small" /></InputAdornment> }} />
+          <SearchBox placeholder="Search notifications" value={q} onChange={setQ} values={() => myNotifications().flatMap((n) => [n.title, n.body])} sx={{ ml: 'auto', width: { xs: '100%', sm: 260 } }} />
         </Box>
 
         {/* Grouped list */}

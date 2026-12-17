@@ -26,7 +26,15 @@ function restore() {
   return null;
 }
 
-const apiError = (e, fallback) => e?.response?.data?.error || (e?.response ? fallback : 'Cannot reach the server. Check that the API is running.');
+/* only a 401/422 means "wrong details"; a 5xx or a missing answer (API down, proxy error, sleeping Render server) is a server problem and must not be reported as a wrong password */
+const apiError = (e, fallback) => {
+  const st = e?.response?.status;
+  const msg = e?.response?.data?.error;
+  if (msg) return msg;
+  if (!st) return 'Cannot reach the server. Check your internet connection and that the API is running.';
+  if (st >= 500) return 'The server is not responding right now (error ' + st + '). Please wait a moment and try again. If it keeps happening, the API may be down or waking up.';
+  return fallback;
+};
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(LIVE ? null : restore);
@@ -65,16 +73,19 @@ export function AuthProvider({ children }) {
     return () => { alive = false; };
   }, []);
 
-  const login = useCallback(async (email, password) => {
+  /* students pass { student: true }: the first value is then their roll number */
+  const login = useCallback(async (email, password, { student = false, collegeCode = '' } = {}) => {
     if (!password || password.length < 6) throw new Error('Enter your password (at least 6 characters)');
     if (LIVE) {
       let me;
       try {
         await initCsrf();
-        const { data } = await api.post('/auth/login', { email: String(email).trim(), password });
+        const { data } = student
+          ? await api.post('/auth/student-login', { roll_number: String(email).trim(), password, college_code: collegeCode })
+          : await api.post('/auth/login', { email: String(email).trim(), password });
         setCsrf(data.csrf_token);
         me = data.user;
-      } catch (e) { throw new Error(apiError(e, 'Email or password is incorrect')); }
+      } catch (e) { throw Object.assign(new Error(apiError(e, student ? 'Roll number or password is not correct' : 'Email or password is incorrect')), { needCollegeCode: Boolean(e?.response?.data?.need_college_code) }); }
       try { await loadRemote(); } catch (e) {
         await api.post('/auth/logout').catch(() => {});
         throw new Error(apiError(e, 'Could not load your data'));
@@ -86,13 +97,14 @@ export function AuthProvider({ children }) {
       setUser(u);
       return u;
     }
-    const u = db().users.find((x) => x.email.toLowerCase() === String(email).trim().toLowerCase() && !x.deleted_at);
-    if (!u) throw new Error('Email or password is incorrect');
+    const id = String(email).trim().toLowerCase();
+    const u = db().users.find((x) => !x.deleted_at && (student ? x.user_type === 'student' && String(x.roll_number || '').toLowerCase() === id : x.user_type !== 'student' && x.email.toLowerCase() === id));
+    if (!u) throw new Error(student ? 'Roll number or password is not correct' : 'Email or password is incorrect');
     if (u.status !== 'active') throw new Error('This account is not active. Contact your college admin.');
     if (u.college_id != null) {
       const c = db().colleges.find((x) => x.id === u.college_id);
       const st = c && subscriptionState(c);
-      if (!c || ['suspended', 'expired', 'archived'].includes(st)) throw new Error('Access to this college is locked (subscription suspended or expired). Your data is safe.');
+      if (!c || ['suspended', 'expired', 'archived'].includes(st)) throw new Error('Your college is on hold. Please contact Agnes IT Solutions. Your data is safe.');
     }
     setActor(u);
     audit('auth.login', `users#${u.id}`);

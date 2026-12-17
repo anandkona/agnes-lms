@@ -67,13 +67,13 @@
 }
 
 /* Date tiles in lists: each row its own colour */
-.date-tile { --t: #4F46E5; --tb: #EEF2FF; background: var(--tb); transition: transform .25s; }
+.date-tile { --t: #4338CA; --tb: rgba(99,102,241,.12); background: var(--tb); transition: transform .25s; }
 .date-tile .MuiTypography-root:first-child { color: var(--t) !important; }
-:nth-child(6n+2) > .date-tile { --t: #10B981; --tb: #ECFDF5; }
-:nth-child(6n+3) > .date-tile { --t: #F97316; --tb: #FFF1E6; }
-:nth-child(6n+4) > .date-tile { --t: #EC4899; --tb: #FCE7F3; }
-:nth-child(6n+5) > .date-tile { --t: #14B8A6; --tb: #E6FBF8; }
-:nth-child(6n+6) > .date-tile { --t: #F43F5E; --tb: #FFE4E6; }
+:nth-child(6n+2) > .date-tile { --t: #047857; --tb: #ECFDF5; }
+:nth-child(6n+3) > .date-tile { --t: #C2410C; --tb: #FFF1E6; }
+:nth-child(6n+4) > .date-tile { --t: #BE185D; --tb: #FCE7F3; }
+:nth-child(6n+5) > .date-tile { --t: #0F766E; --tb: #E6FBF8; }
+:nth-child(6n+6) > .date-tile { --t: #BE123C; --tb: #FFE4E6; }
 :hover > .date-tile { transform: scale(1.06) rotate(-2deg); }
 
 
@@ -104,6 +104,9 @@
   body.printing-cert * { visibility: hidden !important; }
   body.printing-cert .cert-print-target, body.printing-cert .cert-print-target * { visibility: visible !important; }
   body.printing-cert .cert-print-target { position: fixed !important; left: 0; top: 0; width: 100% !important; box-shadow: none !important; }
+  /* the certificate is scaled to fit the screen: print it at its own size, scaled to the page width */
+  body.printing-cert .cert-fit { height: auto !important; overflow: visible !important; }
+  body.printing-cert .cert-fit > #certificate-print { position: static !important; transform: none !important; zoom: 1.03; margin: 0 auto; }
   @page { size: A4 landscape; margin: 10mm; }
 }
 
@@ -111,10 +114,10 @@
 [data-theme='dark'] .date-tile { --tb: rgba(255,255,255,.07) !important; }
 [data-theme='dark'] .recharts-cartesian-grid line { stroke: rgba(148,163,184,.16) !important; }
 [data-theme='dark'] .recharts-cartesian-axis-tick-value, [data-theme='dark'] .recharts-text { fill: #94A3B8 !important; }
-[data-theme='dark'] .recharts-default-tooltip { background: #15133A !important; border-color: #1E1B4B !important; color: #e2e8f0 !important; }
-[data-theme='dark'] .swal2-popup { background: #15133A !important; color: #e2e8f0 !important; }
+[data-theme='dark'] .recharts-default-tooltip { background: #161729 !important; border-color: #2A2C45 !important; color: #e2e8f0 !important; }
+[data-theme='dark'] .swal2-popup { background: #161729 !important; color: #e2e8f0 !important; }
 [data-theme='dark'] .swal2-title, [data-theme='dark'] .swal2-html-container { color: #e2e8f0 !important; }
-[data-theme='dark'] .swal2-input, [data-theme='dark'] .swal2-textarea, [data-theme='dark'] .swal2-select { background: #0D0C28 !important; color: #e2e8f0 !important; border-color: #334155 !important; }
+[data-theme='dark'] .swal2-input, [data-theme='dark'] .swal2-textarea, [data-theme='dark'] .swal2-select { background: #0D0E1A !important; color: #e2e8f0 !important; border-color: #334155 !important; }
 [data-theme='dark'] .swal2-cancel { background: transparent !important; color: #cbd5e1 !important; }
 [data-theme='dark'] .recharts-polar-grid line, [data-theme='dark'] .recharts-polar-grid path, [data-theme='dark'] .recharts-polar-grid polygon { stroke: rgba(148,163,184,.22) !important; }
 [data-theme='dark'] .recharts-polar-angle-axis-tick-value, [data-theme='dark'] .recharts-polar-radius-axis-tick-value { fill: #94A3B8 !important; }
@@ -161,4 +164,87 @@ img, svg, video, canvas, iframe { max-width: 100%; }
 @media (hover: none) {
   /* touch screens have no hover: skip the hover-only movement */
   .lift-card:hover, .date-tile, :hover > .date-tile { transform: none !important; }
+}
+
+/* Phones and tablets: tables scroll sideways with a thin visible bar, so it is clear they can be swiped */
+@media (max-width: 900px) {
+  .tbl-scroll, .MuiTableContainer-root { overflow-x: auto; -webkit-overflow-scrolling: touch; scrollbar-width: thin; scrollbar-color: #818CF8 transparent; touch-action: pan-x pan-y; }
+  .tbl-scroll::-webkit-scrollbar, .MuiTableContainer-root::-webkit-scrollbar { display: block; height: 6px; }
+  .tbl-scroll::-webkit-scrollbar-thumb, .MuiTableContainer-root::-webkit-scrollbar-thumb { background: #818CF8; border-radius: 6px; }
+}
+
+/* table text: compact, so more rows fit on screen */
+.MuiTableBody-root .MuiTableCell-root, .MuiTableBody-root .MuiTableCell-root .MuiTypography-body2 { font-size: 14px; }
+.MuiTableBody-root .MuiTableCell-root .MuiTypography-caption { font-size: 12.5px; }
+.MuiTableHead-root .MuiTableCell-root { font-size: 12.5px; }
+.MuiTableBody-root .MuiTableCell-root .MuiChip-label { font-size: 12px; }
+
+/* a wide table can be moved sideways: show a slim bar for it */
+.tbl-scroll { overflow-x: auto; scrollbar-width: thin !important; }
+.tbl-scroll::-webkit-scrollbar { display: block !important; height: 8px !important; width: 8px !important; }
+.tbl-scroll::-webkit-scrollbar-thumb { background: #A5B4FC; border-radius: 8px; }
+
+/* a card fills its column only when it is alone there; stacked cards take their own height, so none spills over the footer */
+.section-card:not(:only-child) { height: auto !important; }
+
+
+/* Tables scroll with a visible, draggable scrollbar (mouse): the data tables, the timetable grid and the history windows.
+   Page scrolling and the side menu stay without scrollbars. */
+.tbl-scroll, .tt-scroll, .tbl-box, .MuiTableContainer-root { scrollbar-width: thin !important; scrollbar-color: #818CF8 rgba(129,140,248,.14) !important; -ms-overflow-style: auto !important; overscroll-behavior: contain; }
+.tbl-scroll::-webkit-scrollbar, .tt-scroll::-webkit-scrollbar, .tbl-box::-webkit-scrollbar, .MuiTableContainer-root::-webkit-scrollbar { display: block !important; width: 10px !important; height: 10px !important; }
+.tbl-scroll::-webkit-scrollbar-track, .tt-scroll::-webkit-scrollbar-track, .tbl-box::-webkit-scrollbar-track, .MuiTableContainer-root::-webkit-scrollbar-track { background: rgba(129,140,248,.14); border-radius: 8px; }
+.tbl-scroll::-webkit-scrollbar-thumb, .tt-scroll::-webkit-scrollbar-thumb, .tbl-box::-webkit-scrollbar-thumb, .MuiTableContainer-root::-webkit-scrollbar-thumb { background: #818CF8; border-radius: 8px; border: 2px solid transparent; background-clip: padding-box; }
+.tbl-scroll::-webkit-scrollbar-thumb:hover, .tt-scroll::-webkit-scrollbar-thumb:hover, .tbl-box::-webkit-scrollbar-thumb:hover { background: #4F46E5; background-clip: padding-box; }
+
+
+/* ---- Dark mode: the parts that are not MUI components (charts, native controls, scrollbars, pop-ups) ---- */
+[data-theme='dark'] { color-scheme: dark; }
+[data-theme='dark'] .recharts-text, [data-theme='dark'] .recharts-legend-item-text { fill: #A5A9C6 !important; color: #A5A9C6 !important; }
+[data-theme='dark'] .recharts-cartesian-grid line, [data-theme='dark'] .recharts-polar-grid-concentric-polygon, [data-theme='dark'] .recharts-polar-grid-angle line { stroke: #2A2C45 !important; }
+[data-theme='dark'] .recharts-cartesian-axis-line, [data-theme='dark'] .recharts-cartesian-axis-tick-line { stroke: #3B3E63 !important; }
+[data-theme='dark'] .recharts-tooltip-cursor { fill: rgba(129,140,248,.1) !important; }
+[data-theme='dark'] .recharts-default-tooltip { box-shadow: 0 12px 30px rgba(0,0,0,.5) !important; }
+[data-theme='dark'] .swal2-title, [data-theme='dark'] .swal2-html-container { color: #ECEDF8 !important; }
+[data-theme='dark'] .swal2-popup { border: 1px solid #2A2C45; }
+[data-theme='dark'] .tbl-scroll, [data-theme='dark'] .tt-scroll, [data-theme='dark'] .tbl-box { scrollbar-color: #4A4E85 rgba(129,140,248,.1) !important; }
+[data-theme='dark'] .tbl-scroll::-webkit-scrollbar-thumb, [data-theme='dark'] .tt-scroll::-webkit-scrollbar-thumb, [data-theme='dark'] .tbl-box::-webkit-scrollbar-thumb { background: #4A4E85; background-clip: padding-box; }
+[data-theme='dark'] .tbl-scroll::-webkit-scrollbar-track, [data-theme='dark'] .tt-scroll::-webkit-scrollbar-track, [data-theme='dark'] .tbl-box::-webkit-scrollbar-track { background: rgba(129,140,248,.1); }
+[data-theme='dark'] .MuiTableBody-root .MuiTableRow-root:hover { background-color: rgba(165,168,255,.07); }
+[data-theme='dark'] ::selection { background: rgba(129,140,248,.4); }
+
+
+/* Browser auto-fill (saved e-mail, password, code) keeps the field's own colours instead of painting it white or yellow */
+input:-webkit-autofill, input:-webkit-autofill:hover, input:-webkit-autofill:focus, textarea:-webkit-autofill { caret-color: currentColor; transition: background-color 600000s 0s, color 600000s 0s; }
+[data-theme='dark'] input:-webkit-autofill, [data-theme='dark'] input:-webkit-autofill:hover, [data-theme='dark'] input:-webkit-autofill:focus {
+  -webkit-text-fill-color: #ECEDF8; -webkit-box-shadow: 0 0 0 100px #111224 inset; box-shadow: 0 0 0 100px #111224 inset; border-radius: inherit;
+}
+
+
+/* Premium card hover: the card rises a little and a gradient border draws itself from the bottom edge to the top.
+   Works with any rounded card (class "pcard"). "translate" is used for the lift so it never fights with an animation's transform. */
+.pcard { position: relative; transition: translate .35s cubic-bezier(.2,.8,.2,1), box-shadow .35s ease; }
+.pcard::before {
+  content: ''; position: absolute; inset: 0; border-radius: inherit; padding: 2px; pointer-events: none; z-index: 1;
+  background: linear-gradient(to top, #4F46E5 0%, #818CF8 45%, #EC4899 100%);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude;
+  clip-path: inset(100% 0 0 0); transition: clip-path .6s cubic-bezier(.2,.8,.2,1);
+}
+.pcard:hover { translate: 0 -3px; box-shadow: 0 16px 34px rgba(79,70,229,.16); }
+.pcard:hover::before { clip-path: inset(0 0 0 0); }
+[data-theme='dark'] .pcard:hover { box-shadow: 0 16px 34px rgba(0,0,0,.45); }
+@media (hover: none), (prefers-reduced-motion: reduce) { .pcard, .pcard::before { transition: none; } .pcard:hover { translate: none; } }
+
+
+/* chart legends take the line's colour by default; keep them readable in both themes */
+.recharts-legend-item-text { color: #475569 !important; }
+[data-theme='dark'] .recharts-legend-item-text { color: #A5A9C6 !important; }
+/* month on the date tiles: lighter in dark mode */
+[data-theme='dark'] .date-tile .MuiTypography-root:first-child { color: color-mix(in srgb, var(--t) 40%, #fff) !important; }
+
+
+/* Phones: the page fits the screen and does not zoom. No pinch or double-tap zoom, and no automatic zoom when a field is tapped
+   (browsers zoom in on any field with text smaller than 16px). */
+html { touch-action: manipulation; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+@media (hover: none) and (pointer: coarse) {
+  input, select, textarea, .MuiInputBase-input, .MuiSelect-select { font-size: 16px !important; }
 }

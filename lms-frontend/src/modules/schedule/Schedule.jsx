@@ -39,12 +39,12 @@ export function WeekView({ sessions }) {
         <IconButton onClick={() => shift(1)}><ChevronRightIcon /></IconButton>
         <Button size="small" onClick={() => setStart(monday(new Date()))}>This week</Button>
       </Box>
-      <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: 'repeat(6, 1fr)' }, gap: 1.5 }}>
+      <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'minmax(0, 1fr)', md: 'repeat(6, 1fr)' }, gap: 1.5 }}>
         {days.map((d) => {
           const list = sessions.filter((s) => s.date === iso(d)).sort((a, b) => a.start.localeCompare(b.start));
           const isToday = iso(d) === today();
           return (
-            <Box key={iso(d)} sx={{ minHeight: 150, borderRadius: 2, p: 1, bgcolor: isToday ? '#EEF2FF' : 'action.hover', border: isToday ? '2px solid #4F46E5' : '1px solid transparent' }}>
+            <Box key={iso(d)} sx={{ minHeight: 150, borderRadius: 2, p: 1, bgcolor: isToday ? 'rgba(99,102,241,.12)' : 'action.hover', border: isToday ? '2px solid #4F46E5' : '1px solid transparent' }}>
               <Typography variant="caption" fontWeight={600} color={isToday ? 'primary' : 'text.secondary'}>{d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })}</Typography>
               {list.map((s) => (
                 <Box key={s.id} sx={{ mt: 1, p: 1, borderRadius: 1.5, bgcolor: 'background.paper', borderLeft: `4px solid ${COLORS[s.course_id % COLORS.length]}` }}>
@@ -66,8 +66,8 @@ export function WeekView({ sessions }) {
    day-by-day list. Faculty can click one of their classes to reschedule or cancel it. */
 const DAY_NAMES = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 const SUBJECT_COLORS = [
-  { bg: '#EEF2FF', bar: '#6366F1' }, { bg: '#ECFDF5', bar: '#10B981' }, { bg: '#F8FAFF', bar: '#F97316' }, { bg: '#FDF2F8', bar: '#EC4899' },
-  { bg: '#F0F9FF', bar: '#0EA5E9' }, { bg: '#FEFCE8', bar: '#CA8A04' }, { bg: '#EEF2FF', bar: '#818CF8' }, { bg: '#F0FDFA', bar: '#14B8A6' },
+  { bg: 'rgba(99,102,241,.12)', bar: '#6366F1' }, { bg: 'rgba(16,185,129,.12)', bar: '#10B981' }, { bg: 'rgba(99,102,241,.06)', bar: '#F97316' }, { bg: 'rgba(236,72,153,.08)', bar: '#EC4899' },
+  { bg: 'rgba(14,165,233,.1)', bar: '#0EA5E9' }, { bg: 'rgba(202,138,4,.1)', bar: '#CA8A04' }, { bg: 'rgba(99,102,241,.12)', bar: '#818CF8' }, { bg: 'rgba(20,184,166,.1)', bar: '#14B8A6' },
 ];
 export const colorOf = (s) => SUBJECT_COLORS[(Number(s.course_id) || 0) % SUBJECT_COLORS.length];
 export const splitTitle = (t = '') => { const m = /^(.*?)\s*\(([^)]+)\)\s*$/.exec(t); return m ? { subject: m[1], kind: m[2] } : { subject: t, kind: '' }; };
@@ -85,7 +85,7 @@ function ClassCell({ s, who, onPick }) {
       <Typography variant="body2" fontWeight={600} lineHeight={1.35} sx={{ textDecoration: cancelled ? 'line-through' : 'none' }}>{subject}</Typography>
       <Typography variant="caption" color="text.secondary" display="block">
         {/^https?:\/\//.test(s.room || '')
-          ? <>{kind ? `${kind} · ` : ''}<Box component="a" href={s.room} target="_blank" rel="noreferrer" onClick={(e) => e.stopPropagation()} sx={{ color: 'primary.main', fontWeight: 600 }}>Join link</Box></>
+          ? <>{kind ? `${kind} · ` : ''}<Box component="a" href={s.room} target="_blank" rel="noreferrer" onClick={(e) => e.stopPropagation()} sx={{ color: 'tint.link', fontWeight: 600 }}>Join link</Box></>
           : [kind, s.room].filter(Boolean).join(' · ')}
       </Typography>
       <Typography variant="caption" color="text.secondary" display="block">{who(s)}</Typography>
@@ -108,6 +108,8 @@ function Timetable({ sessions, who, onPick }) {
   const shift = (n) => { const d = new Date(start); d.setDate(d.getDate() + n * 7); setStart(d); };
   const thisWeek = iso(start) === iso(monday(new Date()));
   const cellSx = { border: '1px solid', borderColor: 'divider', p: 1, verticalAlign: 'top', textAlign: 'left' };
+  const headBg = (t) => (t.palette.mode === 'dark' ? '#1B1C32' : '#F1F3FA'); // solid, so cells scrolling underneath do not show through
+  const stickyHead = { position: 'sticky', top: 0, zIndex: 2, bgcolor: headBg };
 
   return (
     <Paper sx={{ p: { xs: 1.5, md: 2.5 } }}>
@@ -118,7 +120,6 @@ function Timetable({ sessions, who, onPick }) {
           <IconButton onClick={() => shift(1)} aria-label="Next week"><ChevronRightIcon /></IconButton>
         </Box>
         <Box display="flex" alignItems="center" gap={1.5}>
-          {onPick && <Typography variant="caption" color="text.secondary">Click a class to reschedule or cancel it</Typography>}
           {!thisWeek && <Button size="small" onClick={() => setStart(monday(new Date()))}>Back to this week</Button>}
         </Box>
       </Box>
@@ -143,27 +144,27 @@ function Timetable({ sessions, who, onPick }) {
           {/* Rounded, bordered frame with a soft shadow; the outer cell borders are hidden so the frame draws the edge */}
           <Box sx={{ display: { xs: 'none', md: 'block' }, border: '1px solid', borderColor: 'divider', borderRadius: 3, overflow: 'hidden', boxShadow: '0 4px 18px rgba(30,27,75,.08)',
             '& tr > *:first-of-type': { borderLeftColor: 'transparent' }, '& tr > *:last-of-type': { borderRightColor: 'transparent' }, '& thead tr > *': { borderTopColor: 'transparent' }, '& tbody tr:last-of-type > *': { borderBottomColor: 'transparent' } }}>
-          <Box sx={{ overflowX: 'auto' }}>{/* many periods: the grid scrolls sideways instead of squeezing the class cards */}
+          <Box className="tt-scroll" tabIndex={0} aria-label="Timetable, scrollable" sx={{ overflow: 'auto', maxHeight: 'min(560px, calc(100vh - 280px))', minHeight: 220 }}>{/* the grid scrolls down and sideways; the day column and the time row stay in view */}
           <Box component="table" sx={{ width: '100%', minWidth: 130 + slots.length * 128, borderCollapse: 'collapse', tableLayout: 'fixed', '& td, & th': { overflowWrap: 'normal', wordBreak: 'normal', hyphens: 'auto' } }}>
             <thead>
               <tr>
-                <Box component="th" sx={{ ...cellSx, width: 130, bgcolor: 'action.hover', fontSize: 13 }}>Day</Box>
-                {slots.map((t) => <Box component="th" key={t} sx={{ ...cellSx, bgcolor: 'action.hover', fontSize: 13, fontWeight: 600, ...(lunchSlots.has(t) ? { width: blockKind[t] === 'break' ? 72 : 90, color: 'text.secondary' } : {}) }}>{lunchSlots.has(t) ? <>{blockKind[t] === 'break' ? 'Break' : 'Lunch'}<Typography component="span" display="block" sx={{ fontSize: 11.5, fontWeight: 400 }}>{timeRange(...t.split('–'))}</Typography></> : timeRange(...t.split('–'))}</Box>)}
+                <Box component="th" sx={{ ...cellSx, ...stickyHead, left: 0, zIndex: 3, width: 130, fontSize: 13 }}>Day</Box>
+                {slots.map((t) => <Box component="th" key={t} sx={{ ...cellSx, ...stickyHead, fontSize: 13, fontWeight: 600, ...(lunchSlots.has(t) ? { width: blockKind[t] === 'break' ? 72 : 90, color: 'text.secondary' } : {}) }}>{lunchSlots.has(t) ? <>{blockKind[t] === 'break' ? 'Break' : 'Lunch'}<Typography component="span" display="block" sx={{ fontSize: 11.5, fontWeight: 400 }}>{timeRange(...t.split('–'))}</Typography></> : timeRange(...t.split('–'))}</Box>)}
               </tr>
             </thead>
             <tbody>
               {days.map((d) => {
                 const isToday = d.date === today();
                 return (
-                  <Box component="tr" key={d.date} sx={{ bgcolor: isToday ? '#FAF8FF' : 'transparent' }}>
-                    <Box component="td" sx={{ ...cellSx, boxShadow: isToday ? 'inset 4px 0 0 #4F46E5' : undefined }}>
+                  <Box component="tr" key={d.date} sx={{ bgcolor: isToday ? 'tint.soft' : 'transparent' }}>
+                    <Box component="td" sx={{ ...cellSx, position: 'sticky', left: 0, zIndex: 1, bgcolor: (t) => (isToday ? (t.palette.mode === 'dark' ? '#1F2040' : '#F1F1FF') : t.palette.background.paper), boxShadow: isToday ? 'inset 4px 0 0 #4F46E5' : undefined }}>
                       <Typography variant="body2" fontWeight={600}>{d.name}</Typography>
                       <Typography variant="caption" color={isToday ? 'primary' : 'text.secondary'} fontWeight={isToday ? 600 : 400}>{isToday ? 'Today' : d.label}</Typography>
                     </Box>
                     {slots.map((t) => {
                       const list = at(d.date, t);
                       if (lunchSlots.has(t) && !list.length) return <Box component="td" key={t} sx={{ ...cellSx, bgcolor: 'rgba(245,166,35,.06)', textAlign: 'center' }}><Typography sx={{ fontSize: 18 }}>{blockKind[t] === 'break' ? '☕' : '🍽️'}</Typography></Box>;
-                      return <Box component="td" key={t} sx={cellSx}>{list.length ? list.map((s) => <ClassCell key={s.id} s={s} who={who} onPick={onPick} />) : <Typography variant="body2" color="text.disabled" px={1}>—</Typography>}</Box>;
+                      return <Box component="td" key={t} sx={cellSx}>{list.length ? <Box sx={{ maxHeight: 170, overflowY: list.length > 1 ? 'auto' : 'visible' }}>{list.map((s) => <ClassCell key={s.id} s={s} who={who} onPick={onPick} />)}</Box> : <Typography variant="body2" color="text.disabled" px={1}>—</Typography>}</Box>;
                     })}
                   </Box>
                 );
@@ -179,7 +180,7 @@ function Timetable({ sessions, who, onPick }) {
               const isToday = d.date === today();
               return (
                 <Box key={d.date} sx={{ mb: 1.5, border: '1px solid', borderColor: isToday ? 'primary.main' : 'divider', borderRadius: 3, overflow: 'hidden', boxShadow: '0 4px 14px rgba(30,27,75,.07)' }}>
-                  <Box sx={{ px: 1.5, py: 1, bgcolor: isToday ? '#EEF2FF' : 'action.hover', display: 'flex', justifyContent: 'space-between' }}>
+                  <Box sx={{ px: 1.5, py: 1, bgcolor: isToday ? 'rgba(99,102,241,.12)' : 'action.hover', display: 'flex', justifyContent: 'space-between' }}>
                     <Typography variant="body2" fontWeight={600}>{d.name}</Typography>
                     <Typography variant="caption" color={isToday ? 'primary' : 'text.secondary'} fontWeight={600}>{isToday ? 'Today' : d.label}</Typography>
                   </Box>

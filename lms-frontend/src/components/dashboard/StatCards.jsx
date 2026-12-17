@@ -6,9 +6,9 @@ import EmojiEventsIcon from '@mui/icons-material/EmojiEvents';
 import PeopleIcon from '@mui/icons-material/People';
 
 const stats = [
-  { title: 'My Courses', value: '6', sub: '↑ 2 new', icon: <MenuBookIcon />, bg: '#EEF2FF', color: '#4F46E5' },
-  { title: 'Upcoming Exams', value: '2', sub: 'Next: Dec 15, 2026', icon: <CalendarTodayIcon />, bg: '#FFE4E6', color: '#E11D48' },
-  { title: 'Completed Exams', value: '8', sub: '↑ 100% Success', icon: <EmojiEventsIcon />, bg: '#ecfdf5', color: '#059669' },
+  { title: 'My Courses', value: '6', sub: '↑ 2 new', icon: <MenuBookIcon />, bg: 'rgba(99,102,241,.12)', color: '#4F46E5' },
+  { title: 'Upcoming Exams', value: '2', sub: 'Next: Dec 15, 2026', icon: <CalendarTodayIcon />, bg: 'rgba(244,63,94,.12)', color: '#E11D48' },
+  { title: 'Completed Exams', value: '8', sub: '↑ 100% Success', icon: <EmojiEventsIcon />, bg: 'rgba(16,185,129,.12)', color: '#059669' },
   { title: 'Attendance', value: '92%', sub: '↑ +2%', icon: <PeopleIcon />, bg: '#f3e8ff', color: '#4338CA' },
 ];
 
