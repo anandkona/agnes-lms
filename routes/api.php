@@ -30,6 +30,19 @@ use App\Middleware\SubscriptionMiddleware;
 use App\Middleware\TenantMiddleware;
 
 return static function (Router $router): void {
+    // Health check: tells a deployer whether the database is reachable (no secrets are returned)
+    $router->add('GET', '/api/health', static function (): never {
+        $out = ['ok' => true, 'php' => PHP_VERSION, 'pdo_pgsql' => extension_loaded('pdo_pgsql'), 'database_url_set' => (getenv('DATABASE_URL') ?: '') !== ''];
+        try {
+            $cfg = require dirname(__DIR__) . '/config/database.php';
+            $out['db_host'] = $cfg['host'];
+            $out['db_users'] = (int)\App\Core\Database::connection()->query('SELECT count(*) FROM users')->fetchColumn();
+        } catch (\Throwable $e) {
+            $out['ok'] = false;
+            $out['db_error'] = preg_replace('/password=\S+/i', 'password=***', $e->getMessage());
+        }
+        \App\Core\Response::json($out, $out['ok'] ? 200 : 503);
+    });
     // Public Auth endpoints
     $router->add('GET', '/api/auth/csrf', [AuthController::class, 'csrf']);
     $router->add('POST', '/api/auth/login', [AuthController::class, 'login'], [CsrfMiddleware::class]); // login CSRF: token from GET /api/auth/csrf
