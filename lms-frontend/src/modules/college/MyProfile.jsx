@@ -30,6 +30,7 @@ import { changeMyEmail, endOtherSessions, endSession, myPrefs, raiseTicket, rese
 import { ROLE_LABELS, useAuth } from '../../auth/AuthContext';
 import { ADMIN_SECTIONS, FACULTY_SECTIONS, OPTIONAL_FOR_COMPLETION, STUDENT_SECTIONS, profileCompletion } from './studentFields';
 import { SectionPanel, readPhoto } from './StudentProfile';
+import PasswordField from '../../ui/PasswordField';
 
 const TABS = [
   { key: 'details', label: 'Profile details', icon: <PersonIcon fontSize="small" /> },
