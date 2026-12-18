@@ -1,7 +1,7 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { LIVE, audit, clearRemote, db, flushSync, loadRemote, onSyncError, persist, setActor } from '../demo/db';
 import { recordLogin, subscriptionState } from '../demo/lms';
-import api, { SESSION_EXPIRED, getCsrf, initCsrf, setCsrf } from '../services/api';
+import api, { SESSION_EXPIRED, getCsrf, initCsrf, isCsrfFailure, setCsrf } from '../services/api';
 import { snack } from '../ui/snackbar';
 import LoadingScreen from '../ui/LoadingScreen';
 
@@ -85,7 +85,7 @@ export function AuthProvider({ children }) {
           : api.post('/auth/login', { email: String(email).trim(), password }));
         let data;
         try { ({ data } = await send()); } catch (e) {
-          if ([403, 419].includes(e?.response?.status) && /csrf/i.test(String(e.response?.data?.error || ''))) { await initCsrf(); ({ data } = await send()); } else throw e; // stale token: fetch a fresh one once
+          if (isCsrfFailure(e?.response?.status, e?.response?.data)) { await initCsrf(); ({ data } = await send()); } else throw e; // stale token: fetch a fresh one once
         }
         setCsrf(data.csrf_token);
         me = data.user;
