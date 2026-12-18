@@ -30,3 +30,4 @@ storage/mail.json
 storage/materials/
 storage/submissions/
 storage/certificates/
+lms-frontend/tests/.*.mjs
