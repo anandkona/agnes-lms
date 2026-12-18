@@ -33,9 +33,17 @@ return static function (Router $router): void {
     // Health check: tells a deployer whether the database is reachable (no secrets are returned)
     $router->add('GET', '/api/health', static function (): never {
         $out = ['ok' => true, 'php' => PHP_VERSION, 'database' => false];
+        $t0 = microtime(true);
         try {
-            \App\Core\Database::connection()->query('SELECT 1')->fetchColumn();
+            $pdo = \App\Core\Database::connection();
+            $t1 = microtime(true);
+            $pdo->query('SELECT 1')->fetchColumn();
+            $t2 = microtime(true);
+            $pdo->query('SELECT 1')->fetchColumn();
+            $t3 = microtime(true);
             $out['database'] = true;
+            /* timings only (milliseconds): connect = opening/reusing the connection, query = one round trip to the database */
+            header(sprintf('Server-Timing: connect;dur=%.1f, query1;dur=%.1f, query2;dur=%.1f', ($t1 - $t0) * 1000, ($t2 - $t1) * 1000, ($t3 - $t2) * 1000));
         } catch (\Throwable $e) {
             $out['ok'] = false; // details stay in the server log, never in the response
         }
