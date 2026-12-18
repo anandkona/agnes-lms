@@ -4,7 +4,8 @@ FROM php:8.3-apache
 # PostgreSQL driver for PHP (Neon). curl, mbstring and openssl are already part of this image.
 RUN apt-get update && apt-get install -y --no-install-recommends libpq-dev \
     && docker-php-ext-install pdo_pgsql pgsql \
-    && a2enmod rewrite headers \
+    && a2dismod -f mpm_event mpm_worker || true \
+    && a2enmod mpm_prefork rewrite headers \
     && rm -rf /var/lib/apt/lists/*
 
 # only public/ is reachable from the web; the rest of the code stays outside the document root
@@ -30,6 +31,8 @@ RUN mkdir -p storage/logs storage/cache storage/sessions storage/materials stora
 # so recreate them and fix ownership on every start before Apache runs.
 RUN printf '%s\n' '#!/bin/bash' \
  'set -e' \
+ 'rm -f /etc/apache2/mods-enabled/mpm_event.* /etc/apache2/mods-enabled/mpm_worker.*' \
+ 'a2enmod mpm_prefork >/dev/null 2>&1 || true' \
  'mkdir -p /var/www/html/storage/logs /var/www/html/storage/cache /var/www/html/storage/sessions /var/www/html/storage/materials /var/www/html/storage/submissions /var/www/html/storage/certificates' \
  'chown -R www-data:www-data /var/www/html/storage || true' \
  'sed -ri "s/Listen 80/Listen ${PORT:-80}/; s/:80>/:${PORT:-80}>/" /etc/apache2/ports.conf /etc/apache2/sites-available/000-default.conf' \
