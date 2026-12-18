@@ -13,8 +13,11 @@ ENV APACHE_DOCUMENT_ROOT=/var/www/html/public
 RUN sed -ri "s#/var/www/html#${APACHE_DOCUMENT_ROOT}#g" /etc/apache2/sites-available/*.conf /etc/apache2/apache2.conf /etc/apache2/conf-available/*.conf \
     && printf '<Directory ${APACHE_DOCUMENT_ROOT}>\n  AllowOverride All\n  Require all granted\n</Directory>\n' > /etc/apache2/conf-available/agnes.conf \
     && printf 'AddOutputFilterByType DEFLATE application/json text/html text/css application/javascript text/plain image/svg+xml\n' > /etc/apache2/conf-available/agnes-gzip.conf \
-    && a2enconf agnes agnes-gzip
+    && printf '<IfModule mpm_prefork_module>\n  StartServers 6\n  MinSpareServers 6\n  MaxSpareServers 16\n  MaxRequestWorkers 24\n  MaxConnectionsPerChild 0\n</IfModule>\n' > /etc/apache2/conf-available/agnes-workers.conf \
+    && a2enconf agnes agnes-gzip agnes-workers
 
+# keep worker processes alive: each one holds an open database connection (DB_PERSISTENT), and a new process
+# has to open a fresh TLS connection to the cloud database first (the occasional 1-2 s slow request)
 # production PHP settings: no error text sent to the browser, sensible upload size for lesson files
 RUN { echo 'display_errors=Off'; echo 'log_errors=On'; echo 'upload_max_filesize=25M'; echo 'post_max_size=26M'; echo 'expose_php=Off'; echo 'session.cookie_httponly=1'; } > /usr/local/etc/php/conf.d/agnes.ini
 

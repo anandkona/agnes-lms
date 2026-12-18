@@ -102,8 +102,9 @@ function markSent({ changes, deletes }) {
   Object.entries(deletes).forEach(([t, ids]) => ids.forEach((id) => snap[t]?.delete(String(id))));
 }
 /* Loads everything the signed-in user may see. Called after sign-in and when the page is reopened. */
-export async function loadRemote() {
-  const { data } = await api.get('/data/bootstrap');
+/* preloaded: the data the sign-in answer already carried (saves a second request) */
+export async function loadRemote(preloaded) {
+  const data = preloaded ? { data: preloaded } : (await api.get('/data/bootstrap')).data;
   const rbac = state?.rbac || buildRbac();
   state = { ...emptyState(), ...data.data, rbac };
   takeSnapshot();

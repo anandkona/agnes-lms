@@ -126,7 +126,18 @@ final class DataController
     public function bootstrap(Request $request): never
     {
         $me = $this->me();
-        $this->expiryAlerts($me);
+        Response::json(['ok' => true, 'user_id' => $me['id'], 'data' => $this->payload($me)]);
+    }
+
+    /** everything the signed-in person may read, in one database round trip. Also used by sign-in, which returns it
+        with the login answer so the browser does not have to ask again (each request costs a network round trip). */
+    public function payload(array $me): array
+    {
+        /* the expiry reminder is a write: once per session and day is enough, not on every 30-second refresh */
+        if (($_SESSION['expiry_checked'] ?? '') !== date('Y-m-d') && in_array($me['user_type'], ['college_admin', 'super_admin'], true)) {
+            $this->expiryAlerts($me);
+            $_SESSION['expiry_checked'] = date('Y-m-d');
+        }
         /* one round trip: every readable table as a JSON array in one row */
         $parts = [];
         $args = [];
@@ -195,7 +206,7 @@ final class DataController
             $out['audit'][$i]['actor'] ??= $names[$a['actor_id'] ?? 0] ?? ($a['actor_id'] === $me['id'] ? $me['full_name'] : 'system');
             $out['audit'][$i]['target'] ??= isset($a['target_table']) ? $a['target_table'] . '#' . $a['target_record_id'] : '';
         }
-        Response::json(['ok' => true, 'user_id' => $me['id'], 'data' => $out]);
+        return $out;
     }
 
     public function sync(Request $request): never
@@ -1544,16 +1555,23 @@ final class DataController
         if (!$u) {
             Response::error('Unauthenticated', 401);
         }
-        if ($u['college_id'] !== null) { // a suspended or archived college is locked; its data stays
-            $st = $this->pdo->prepare('SELECT status, ends_at, grace_until FROM colleges WHERE id = :id');
-            $st->execute(['id' => $u['college_id']]);
-            $col = $st->fetch();
-            $last = $col ? max((string)$col['ends_at'], (string)$col['grace_until']) : '';
-            if (!$col || in_array($col['status'], ['suspended', 'expired', 'archived'], true) || ($last !== '' && substr($last, 0, 10) < date('Y-m-d'))) {
-                Response::error('Your college is on hold. Please contact Agnes IT Solutions. Your data is safe.', 402);
-            }
+        if ($this->onHold($u)) {
+            Response::error('Your college is on hold. Please contact Agnes IT Solutions. Your data is safe.', 402);
         }
         return $u;
+    }
+
+    /** a suspended, expired or archived college is locked; its data stays */
+    public function onHold(array $u): bool
+    {
+        if ($u['college_id'] === null) {
+            return false;
+        }
+        $st = $this->pdo->prepare('SELECT status, ends_at, grace_until FROM colleges WHERE id = :id');
+        $st->execute(['id' => $u['college_id']]);
+        $col = $st->fetch();
+        $last = $col ? max((string)$col['ends_at'], (string)$col['grace_until']) : '';
+        return !$col || in_array($col['status'], ['suspended', 'expired', 'archived'], true) || ($last !== '' && substr($last, 0, 10) < date('Y-m-d'));
     }
 
     private function findRaw(string $t, int $id): ?array

@@ -62,9 +62,8 @@ export function AuthProvider({ children }) {
     let alive = true;
     (async () => {
       try {
-        const { data } = await api.get('/auth/me');
-        await initCsrf();
-        await loadRemote();
+        /* all three at once instead of one after another (each is a network round trip) */
+        const [{ data }] = await Promise.all([api.get('/auth/me'), initCsrf(), loadRemote()]);
         const u = db().users.find((x) => x.id === data.user.id);
         if (alive && u) { setActor(u); setUser(u); }
       } catch { /* not signed in, or the college is locked: show the sign-in page */ }
@@ -78,6 +77,7 @@ export function AuthProvider({ children }) {
     if (!password || password.length < 6) throw new Error('Enter your password (at least 6 characters)');
     if (LIVE) {
       let me;
+      let preloaded;
       try {
         if (!getCsrf()) await initCsrf(); // the sign-in page already fetched it while the user was typing
         const send = () => (student
@@ -89,8 +89,9 @@ export function AuthProvider({ children }) {
         }
         setCsrf(data.csrf_token);
         me = data.user;
+        preloaded = data.data; // the app's data, sent with the sign-in answer
       } catch (e) { throw Object.assign(new Error(apiError(e, student ? 'Roll number or password is not correct' : 'Email or password is incorrect')), { needCollegeCode: Boolean(e?.response?.data?.need_college_code) }); }
-      try { await loadRemote(); } catch (e) {
+      try { await loadRemote(preloaded); } catch (e) {
         await api.post('/auth/logout').catch(() => {});
         throw new Error(apiError(e, 'Could not load your data'));
       }
