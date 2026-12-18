@@ -25,5 +25,13 @@ COPY routes ./routes
 RUN mkdir -p storage/logs storage/cache storage/sessions storage/materials storage/submissions storage/certificates \
     && chown -R www-data:www-data storage
 
-# Render, Railway and Fly give the port in $PORT; Apache listens on it
-CMD ["bash", "-c", "sed -ri \"s/Listen 80/Listen ${PORT:-80}/; s/:80>/:${PORT:-80}>/\" /etc/apache2/ports.conf /etc/apache2/sites-available/000-default.conf && apache2-foreground"]
+# Render, Railway and Fly give the port in $PORT; Apache listens on it.
+# A mounted volume (Railway/Render disk) starts empty and root-owned and hides the folders created at build time,
+# so recreate them and fix ownership on every start before Apache runs.
+RUN printf '%s\n' '#!/bin/bash' \
+ 'set -e' \
+ 'mkdir -p /var/www/html/storage/logs /var/www/html/storage/cache /var/www/html/storage/sessions /var/www/html/storage/materials /var/www/html/storage/submissions /var/www/html/storage/certificates' \
+ 'chown -R www-data:www-data /var/www/html/storage || true' \
+ 'sed -ri "s/Listen 80/Listen ${PORT:-80}/; s/:80>/:${PORT:-80}>/" /etc/apache2/ports.conf /etc/apache2/sites-available/000-default.conf' \
+ 'exec apache2-foreground' > /usr/local/bin/start.sh && chmod +x /usr/local/bin/start.sh
+CMD ["/usr/local/bin/start.sh"]
