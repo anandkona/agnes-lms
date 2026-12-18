@@ -23,8 +23,8 @@ import { COLORS } from '../theme/theme';
 
 /* Demo accounts: the same emails as database/seed_users_pgsql.php */
 const DEMO = [['student', '22AG1A0501'], ['faculty', 'faculty@agnes.edu'], ['hod', 'hod@agnes.edu'], ['college_admin', 'collegeadmin@agnes.edu'], ['super_admin', 'superadmin@agnes.com']];
-/* the one-tap test-account buttons exist only while developing; a deployed site never shows (or fills in) test passwords */
-const SHOW_TEST_ACCOUNTS = Boolean(import.meta.env.DEV) || import.meta.env.VITE_SHOW_TEST_ACCOUNTS === 'true';
+/* one-tap test-account buttons fill in the e-mail only; the password is typed by hand on a deployed site (never stored in the build) */
+const SHOW_TEST_ACCOUNTS = import.meta.env.VITE_HIDE_TEST_ACCOUNTS !== 'true'; // shown for testing; set VITE_HIDE_TEST_ACCOUNTS=true on the host to hide them before going live
 const TEST_PASSWORD = import.meta.env.DEV ? (LIVE ? 'Admin@123' : 'demo1234') : ''; // never present in a production build
 const POINTS = ['CRT tracks, courses and practice tests', 'Proctored exams with instant results', 'Readiness scores and QR certificates'];
 
@@ -162,7 +162,7 @@ export default function Login() {
           {SHOW_TEST_ACCOUNTS && (<>
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.25, mt: { xs: 1.75, sm: 2.5 }, mb: { xs: 1, sm: 1.75 }, ...(error ? { '@media (max-width:599.95px) and (max-height:760px)': { display: 'none' } } : {}) }}>
             <Box sx={{ flex: 1, minWidth: 12, height: '1px', bgcolor: 'divider' }} />
-            <Typography variant="caption" color="text.secondary" sx={{ textAlign: 'center', whiteSpace: { sm: 'nowrap' } }}>{LIVE ? 'Test accounts · tap one, then Sign in' : 'Demo accounts · tap one, then Sign in'}</Typography>
+            <Typography variant="caption" color="text.secondary" sx={{ textAlign: 'center', whiteSpace: { sm: 'nowrap' } }}>{LIVE ? 'Test accounts · tap one, type its password, then Sign in' : 'Demo accounts · tap one, then Sign in'}</Typography>
             <Box sx={{ flex: 1, minWidth: 12, height: '1px', bgcolor: 'divider' }} />
           </Box>
           <Box sx={{ display: 'flex', gap: 1, justifyContent: { sm: 'center' }, flexWrap: { xs: 'nowrap', sm: 'wrap' }, ...(error ? { '@media (max-width:599.95px) and (max-height:760px)': { display: 'none' } } : {}), overflowX: { xs: 'auto', sm: 'visible' }, mx: { xs: -0.5, sm: 0 }, px: { xs: 0.5, sm: 0 }, pb: { xs: 0.5, sm: 0 }, '& .MuiChip-root': { flexShrink: 0 } }}>
