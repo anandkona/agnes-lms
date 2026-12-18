@@ -32,14 +32,12 @@ use App\Middleware\TenantMiddleware;
 return static function (Router $router): void {
     // Health check: tells a deployer whether the database is reachable (no secrets are returned)
     $router->add('GET', '/api/health', static function (): never {
-        $out = ['ok' => true, 'php' => PHP_VERSION, 'pdo_pgsql' => extension_loaded('pdo_pgsql'), 'database_url_set' => (getenv('DATABASE_URL') ?: '') !== ''];
+        $out = ['ok' => true, 'php' => PHP_VERSION, 'database' => false];
         try {
-            $cfg = require dirname(__DIR__) . '/config/database.php';
-            $out['db_host'] = $cfg['host'];
-            $out['db_users'] = (int)\App\Core\Database::connection()->query('SELECT count(*) FROM users')->fetchColumn();
+            \App\Core\Database::connection()->query('SELECT 1')->fetchColumn();
+            $out['database'] = true;
         } catch (\Throwable $e) {
-            $out['ok'] = false;
-            $out['db_error'] = preg_replace('/password=\S+/i', 'password=***', $e->getMessage());
+            $out['ok'] = false; // details stay in the server log, never in the response
         }
         \App\Core\Response::json($out, $out['ok'] ? 200 : 503);
     });
