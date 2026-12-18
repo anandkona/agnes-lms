@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Alert, Box, Button, Checkbox, Chip, Dialog, DialogActions, DialogContent, DialogTitle, FormControlLabel, FormHelperText, MenuItem, TextField, Typography } from '@mui/material';
 import { TIME_OPTIONS, time12 } from './time';
 import { validateField, validateForm } from './validation';
+import PasswordField from './PasswordField';
 
 /* Dialog built from a field list.
    field: { name, label, type: text|email|tel|url|number|date|datetime|time|select|multiselect|textarea|checkbox|tags|section,
@@ -107,7 +108,7 @@ export default function FormDialog({ open, title, fields, initial = {}, submitLa
       case 'url': return <TextField {...common} type="url" placeholder="https://" />;
       case 'datetime': return <TextField {...common} type="datetime-local" value={(v || '').replace(' ', 'T')} onChange={(e) => set(fd.name, e.target.value.replace('T', ' '))} slotProps={{ inputLabel: { shrink: true } }} />;
       default: return /password/.test(fd.name)
-        ? <TextField {...common} type="password" slotProps={{ htmlInput: { maxLength: 72, autoComplete: 'new-password' } }} />
+        ? <PasswordField {...common} slotProps={{ htmlInput: { maxLength: 72, autoComplete: 'new-password' } }} />
         : <TextField {...common} type="text" slotProps={{ htmlInput: { maxLength: fd.maxLength || 200 } }} />;
     }
   };

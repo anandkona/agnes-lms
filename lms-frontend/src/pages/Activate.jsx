@@ -6,6 +6,7 @@ import SchoolIcon from '@mui/icons-material/School';
 import api, { initCsrf } from '../services/api';
 import { COLORS } from '../theme/theme';
 import { useAuth } from '../auth/AuthContext';
+import PasswordField from '../ui/PasswordField';
 
 export default function Activate() {
   const [params] = useSearchParams();
@@ -42,8 +43,8 @@ export default function Activate() {
           </>) : (
             <Box component="form" onSubmit={submit} noValidate display="grid" gap={1.5}>
               <TextField size="small" label="6-digit code" value={f.code} onChange={(e) => set('code', e.target.value.replace(/\D/g, '').slice(0, 6))} slotProps={{ htmlInput: { inputMode: 'numeric', autoComplete: 'one-time-code' } }} />
-              <TextField size="small" type="password" label="Create password" helperText="At least 8 characters, with letters and numbers" value={f.password} onChange={(e) => set('password', e.target.value)} autoComplete="new-password" />
-              <TextField size="small" type="password" label="Confirm password" value={f.again} onChange={(e) => set('again', e.target.value)} autoComplete="new-password" />
+              <PasswordField size="small" label="Create password" helperText="At least 8 characters, with letters and numbers" value={f.password} onChange={(e) => set('password', e.target.value)} autoComplete="new-password" />
+              <PasswordField size="small" label="Confirm password" error={f.again !== '' && f.password !== f.again} helperText={f.again !== '' && f.password !== f.again ? 'The two passwords do not match' : (f.again !== '' ? 'Passwords match' : undefined)} value={f.again} onChange={(e) => set('again', e.target.value)} autoComplete="new-password" />
               {error && <Alert severity="error">{error}</Alert>}
               <Button type="submit" variant="contained" disabled={busy}>Activate account</Button>
             </Box>

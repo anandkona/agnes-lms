@@ -8,6 +8,7 @@ import { audit, db, persist } from '../../demo/db';
 import { endOtherSessions, myPrefs, savePrefs } from '../../demo/lms';
 import { phoneError } from '../../ui/validation';
 import { ROLE_LABELS, useAuth } from '../../auth/AuthContext';
+import PasswordField from '../../ui/PasswordField';
 
 /* Profile, password, notification preferences and active sessions (modules 16 and 20) */
 export default function Account({ embedded = false }) {
@@ -52,9 +53,9 @@ export default function Account({ embedded = false }) {
         <Grid size={{ xs: 12, md: 6 }}>
           <Section title="Change password">
             <Box display="grid" gap={2}>
-              <TextField size="small" type="password" label="Current password" value={pw.current} onChange={(e) => setPw({ ...pw, current: e.target.value })} autoComplete="current-password" />
-              <TextField size="small" type="password" label="New password" helperText={`At least ${minLen} characters, letters and numbers`} value={pw.next} onChange={(e) => setPw({ ...pw, next: e.target.value })} autoComplete="new-password" />
-              <TextField size="small" type="password" label="Confirm new password" value={pw.again} onChange={(e) => setPw({ ...pw, again: e.target.value })} autoComplete="new-password" />
+              <PasswordField size="small" label="Current password" value={pw.current} onChange={(e) => setPw({ ...pw, current: e.target.value })} autoComplete="current-password" />
+              <PasswordField size="small" label="New password" helperText={`At least ${minLen} characters, letters and numbers`} value={pw.next} onChange={(e) => setPw({ ...pw, next: e.target.value })} autoComplete="new-password" />
+              <PasswordField size="small" label="Confirm new password" value={pw.again} onChange={(e) => setPw({ ...pw, again: e.target.value })} autoComplete="new-password" />
               <Button variant="outlined" onClick={changePw}>Change password</Button>
             </Box>
           </Section>

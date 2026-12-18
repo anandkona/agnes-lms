@@ -205,9 +205,9 @@ function AccountTab({ u }) {
       <Paper sx={{ ...card, mb: 0 }}>
         <Typography variant="h6" fontSize={17} mb={1.5}>Change password</Typography>
         <Box display="grid" gap={2}>
-          <TextField size="small" type="password" label="Current password" value={pw.current} onChange={(e) => setPw({ ...pw, current: e.target.value })} autoComplete="current-password" />
-          <TextField size="small" type="password" label="New password" helperText={`At least ${minLen} characters, letters and numbers`} value={pw.next} onChange={(e) => setPw({ ...pw, next: e.target.value })} autoComplete="new-password" />
-          <TextField size="small" type="password" label="Confirm new password" value={pw.again} onChange={(e) => setPw({ ...pw, again: e.target.value })} autoComplete="new-password" />
+          <PasswordField size="small" label="Current password" value={pw.current} onChange={(e) => setPw({ ...pw, current: e.target.value })} autoComplete="current-password" />
+          <PasswordField size="small" label="New password" helperText={`At least ${minLen} characters, letters and numbers`} value={pw.next} onChange={(e) => setPw({ ...pw, next: e.target.value })} autoComplete="new-password" />
+          <PasswordField size="small" label="Confirm new password" value={pw.again} onChange={(e) => setPw({ ...pw, again: e.target.value })} autoComplete="new-password" />
           <Box><Button variant="contained" onClick={changePw}>Update password</Button></Box>
         </Box>
       </Paper>

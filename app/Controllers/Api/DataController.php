@@ -132,9 +132,19 @@ final class DataController
         $args = [];
         foreach ($this->meta as $app => $m) {
             $where = $this->readFilter($app, $m, $me, $args);
+            /* the two history tables grow without limit and made up ~75% of the sign-in download: send only the newest rows
+               (the app shows the latest audit entries, and each person's 8 latest sign-in sessions) */
+            $from = $this->q($m['table']) . ' x' . ($where ? ' WHERE ' . $where : '');
+            if ($where !== null && $app === 'audit') {
+                $from = '(SELECT * FROM ' . $from . ' ORDER BY x.created_at DESC, x.id DESC LIMIT 300) x';
+            } elseif ($where !== null && $app === 'login_sessions') {
+                $t = $this->q($m['table']);
+                $from = '(SELECT * FROM ' . $t . ' x WHERE ' . ($where ? '(' . $where . ') AND ' : '')
+                    . 'x.id IN (SELECT id FROM (SELECT id, ROW_NUMBER() OVER (PARTITION BY user_id ORDER BY id DESC) AS rn FROM ' . $t . ') r WHERE rn <= 8)) x';
+            }
             $parts[] = $where === null
                 ? "'[]'::json AS " . $this->q($app)
-                : '(SELECT COALESCE(json_agg(x ORDER BY ' . ($app === 'audit' ? 'x.created_at DESC, x.id DESC' : 'x.id') . "), '[]'::json) FROM " . $this->q($m['table']) . ' x' . ($where ? ' WHERE ' . $where : '') . ') AS ' . $this->q($app);
+                : '(SELECT COALESCE(json_agg(x ORDER BY ' . ($app === 'audit' ? 'x.created_at DESC, x.id DESC' : 'x.id') . "), '[]'::json) FROM " . $from . ') AS ' . $this->q($app);
         }
         $st = $this->pdo->prepare('SELECT ' . implode(', ', $parts));
         $st->execute($args);

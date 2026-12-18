@@ -173,7 +173,8 @@ final class StudentAuthService
         }
         if (!password_verify(trim($code), (string)$row['otp_hash'])) {
             $this->pdo->prepare('UPDATE auth_otps SET attempts = attempts + 1 WHERE id = :id')->execute(['id' => $row['id']]);
-            throw new RuntimeException('The code is not correct');
+            $left = max(0, self::CODE_TRIES - (int)$row['attempts'] - 1);
+            throw new RuntimeException('The code is not correct. Use the code from the same e-mail as this link (' . $left . ' ' . ($left === 1 ? 'try' : 'tries') . ' left).');
         }
         if ($problem = $this->passwordProblem($password, $roll)) {
             throw new RuntimeException($problem);
