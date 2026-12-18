@@ -229,12 +229,17 @@ final class StudentAuthService
         return mb_substr('roll:' . mb_strtolower(trim($roll)) . ':' . mb_strtoupper(trim($collegeCode)), 0, 120);
     }
 
+    private int $recentFailures = -1; // set by isLocked(), so a clean sign-in needs no DELETE
+
     public function isLocked(string $roll, string $collegeCode): bool
     {
-        $max = (int)($this->pdo->query("SELECT setting_value FROM platform_settings WHERE setting_key = 'security.login_attempts_before_lock'")->fetchColumn() ?: 5);
-        $st = $this->pdo->prepare("SELECT COUNT(*) FROM auth_failures WHERE login_key = :k AND created_at > CURRENT_TIMESTAMP - INTERVAL '15 minutes'");
+        /* the limit and the recent failures in ONE round trip (each one costs ~0.15 s to the cloud database) */
+        $st = $this->pdo->prepare("SELECT (SELECT setting_value FROM platform_settings WHERE setting_key = 'security.login_attempts_before_lock') AS lim,
+            (SELECT COUNT(*) FROM auth_failures WHERE login_key = :k AND created_at > CURRENT_TIMESTAMP - INTERVAL '15 minutes') AS n");
         $st->execute(['k' => $this->key($roll, $collegeCode)]);
-        return (int)$st->fetchColumn() >= max(3, $max);
+        $r = $st->fetch();
+        $this->recentFailures = (int)$r['n'];
+        return $this->recentFailures >= max(3, (int)$r['lim'] ?: 5); // unset or non-numeric limit = 5
     }
 
     public function noteFailure(string $roll, string $collegeCode): void
@@ -244,6 +249,7 @@ final class StudentAuthService
 
     public function clearFailures(string $roll, string $collegeCode): void
     {
+        if ($this->recentFailures === 0) return; // nothing was recorded in the last 15 minutes
         $this->pdo->prepare('DELETE FROM auth_failures WHERE login_key = :k')->execute(['k' => $this->key($roll, $collegeCode)]);
     }
 }

@@ -5,14 +5,15 @@ FROM php:8.3-apache
 RUN apt-get update && apt-get install -y --no-install-recommends libpq-dev \
     && docker-php-ext-install pdo_pgsql pgsql \
     && a2dismod -f mpm_event mpm_worker || true \
-    && a2enmod mpm_prefork rewrite headers \
+    && a2enmod mpm_prefork rewrite headers deflate \
     && rm -rf /var/lib/apt/lists/*
 
 # only public/ is reachable from the web; the rest of the code stays outside the document root
 ENV APACHE_DOCUMENT_ROOT=/var/www/html/public
 RUN sed -ri "s#/var/www/html#${APACHE_DOCUMENT_ROOT}#g" /etc/apache2/sites-available/*.conf /etc/apache2/apache2.conf /etc/apache2/conf-available/*.conf \
     && printf '<Directory ${APACHE_DOCUMENT_ROOT}>\n  AllowOverride All\n  Require all granted\n</Directory>\n' > /etc/apache2/conf-available/agnes.conf \
-    && a2enconf agnes
+    && printf 'AddOutputFilterByType DEFLATE application/json text/html text/css application/javascript text/plain image/svg+xml\n' > /etc/apache2/conf-available/agnes-gzip.conf \
+    && a2enconf agnes agnes-gzip
 
 # production PHP settings: no error text sent to the browser, sensible upload size for lesson files
 RUN { echo 'display_errors=Off'; echo 'log_errors=On'; echo 'upload_max_filesize=25M'; echo 'post_max_size=26M'; echo 'expose_php=Off'; echo 'session.cookie_httponly=1'; } > /usr/local/etc/php/conf.d/agnes.ini

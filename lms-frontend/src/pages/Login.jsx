@@ -1,6 +1,6 @@
 /* Sign-in page: full violet background with a particle constellation; brand message on the left,
    compact sign-in card on the right. */
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { LIVE, db } from '../demo/db';
 import { Box, Button, Checkbox, Chip, CircularProgress, FormControlLabel, IconButton, InputAdornment, Link, TextField, Typography } from '@mui/material';
@@ -14,6 +14,7 @@ import ErrorOutlineIcon from '@mui/icons-material/ErrorOutline';
 import { motion } from 'framer-motion';
 import Swal from 'sweetalert2';
 import { ROLE_HOME, ROLE_LABELS, useAuth } from '../auth/AuthContext';
+import { getCsrf, initCsrf } from '../services/api';
 import { requestPasswordReset } from '../demo/lms';
 import { ease } from '../ui/motion';
 import ParticlesBg from '../ui/ParticlesBg';
@@ -45,6 +46,7 @@ export default function Login() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const signInRef = useRef(null);
+  useEffect(() => { if (LIVE && !getCsrf()) initCsrf(); }, []); // fetch the CSRF token now so Sign in does not wait for it
 
   const signIn = async (em = email, pw = password) => {
     em = String(em).trim();

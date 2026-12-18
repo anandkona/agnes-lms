@@ -1,7 +1,7 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { LIVE, audit, clearRemote, db, flushSync, loadRemote, onSyncError, persist, setActor } from '../demo/db';
 import { recordLogin, subscriptionState } from '../demo/lms';
-import api, { SESSION_EXPIRED, initCsrf, setCsrf } from '../services/api';
+import api, { SESSION_EXPIRED, getCsrf, initCsrf, setCsrf } from '../services/api';
 import { snack } from '../ui/snackbar';
 import LoadingScreen from '../ui/LoadingScreen';
 
@@ -79,10 +79,14 @@ export function AuthProvider({ children }) {
     if (LIVE) {
       let me;
       try {
-        await initCsrf();
-        const { data } = student
-          ? await api.post('/auth/student-login', { roll_number: String(email).trim(), password, college_code: collegeCode })
-          : await api.post('/auth/login', { email: String(email).trim(), password });
+        if (!getCsrf()) await initCsrf(); // the sign-in page already fetched it while the user was typing
+        const send = () => (student
+          ? api.post('/auth/student-login', { roll_number: String(email).trim(), password, college_code: collegeCode })
+          : api.post('/auth/login', { email: String(email).trim(), password }));
+        let data;
+        try { ({ data } = await send()); } catch (e) {
+          if ([403, 419].includes(e?.response?.status) && /csrf/i.test(String(e.response?.data?.error || ''))) { await initCsrf(); ({ data } = await send()); } else throw e; // stale token: fetch a fresh one once
+        }
         setCsrf(data.csrf_token);
         me = data.user;
       } catch (e) { throw Object.assign(new Error(apiError(e, student ? 'Roll number or password is not correct' : 'Email or password is incorrect')), { needCollegeCode: Boolean(e?.response?.data?.need_college_code) }); }
